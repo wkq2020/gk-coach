@@ -1,0 +1,31 @@
+{
+  "taxonomy": [
+    {
+      "id": "xingce.data",
+      "version": "2026.1",
+      "parent_id": null,
+      "name": "资料分析",
+      "module": "行测",
+      "aliases": [
+        "资料"
+      ],
+      "source": "gk-coach 原创基础分类；按目标年份考纲复核",
+      "license": "CC-BY-4.0",
+      "revision": 1
+    },
+    {
+      "id": "xingce.data.growth",
+      "version": "2026.1",
+      "parent_id": "xingce.data",
+      "name": "增长量与增长率",
+      "module": "行测",
+      "aliases": [
+        "增长率",
+        "基期量"
+      ],
+      "source": "gk-coach 原创基础分类；按目标年份考纲复核",
+      "license": "CC-BY-4.0",
+      "revision": 1
+    }
+  ]
+}

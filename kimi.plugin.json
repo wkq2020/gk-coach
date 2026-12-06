@@ -1,0 +1,31 @@
+{
+  "name": "gk-coach",
+  "version": "0.23.0",
+  "description": "本地优先、来源可追溯的公考学习、模考、诊断、复习与知识包工具",
+  "keywords": ["公考", "行测", "学习", "MCP", "SQLite"],
+  "license": "Apache-2.0",
+  "skills": "./skills/",
+  "commands": "./commands/",
+  "systemPromptPath": "./SYSTEM.md",
+  "sessionStart": {
+    "skill": "gk-coach"
+  },
+  "interface": {
+    "displayName": "公考学习助手",
+    "shortDescription": "学习—练习—诊断—复习—再测，本地保存并可分享知识包",
+    "longDescription": "支持合法导入题库、客观题模考、可解释薄弱点分析、SM-2 类复习、时政记录、公开知识包和私人备份。默认离线，不附带第三方商业真题。",
+    "defaultLocale": "zh-CN"
+  },
+  "mcpServers": {
+    "gk-coach": {
+      "command": "python",
+      "args": ["./server/main.py"],
+      "cwd": "./",
+      "env": {
+        "PYTHONUTF8": "1"
+      },
+      "startupTimeoutMs": 30000,
+      "toolTimeoutMs": 120000
+    }
+  }
+}

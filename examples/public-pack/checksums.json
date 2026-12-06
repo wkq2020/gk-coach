@@ -1,0 +1,11 @@
+{
+  "algorithm": "sha256",
+  "files": {
+    "LICENSE": "6594bf248f563503aa2bd08512dca3fd154bc9f3c885225699c3fcbf720ddfec",
+    "SOURCES.md": "15aed182451919a626a86caacc97714287f09ba0fc55f8c2473994f1172d8b11",
+    "knowledge/22222222-2222-4222-8222-222222222222.md": "d8c4deed6b77f6031cdc09edfdc617f546b6ed8c3132ea14f60558dac59d4c8f",
+    "manifest.json": "96741945d5720f04fa9c0c0f0992c3287ed0eed16ea7af78434d9115ef06429e",
+    "questions/questions.jsonl": "6246c8c0180d868451c8fdb83689cdaa38cd083ded11cc8ebd78b97f2f4d134d",
+    "taxonomy/tree.json": "63bbdb2aa84d7fc94270262b4c0c16f7140d0424d28270a9603988165874f57c"
+  }
+}

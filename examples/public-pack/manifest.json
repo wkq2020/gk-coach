@@ -1,0 +1,21 @@
+{
+  "format_version": "1.0",
+  "id": "11111111-1111-4111-8111-111111111111",
+  "name": "资料分析增长率格式示例",
+  "version": "1.0.0",
+  "author": "gk-coach contributors",
+  "language": "zh-CN",
+  "license": "CC-BY-4.0",
+  "min_plugin_version": "0.1.0",
+  "created_at": "2026-12-02T00:00:00+00:00",
+  "dependencies": [],
+  "contents": {
+    "knowledge_cards": 1,
+    "questions": 2,
+    "taxonomy": 2,
+    "assets": 0
+  },
+  "privacy": "不含任何私人学习数据",
+  "integrity": "checksums.json 仅验证完整性，不是数字签名",
+  "review_status": "AI 辅助原创模拟内容；算术经脚本断言验证，尚待独立人工复核"
+}

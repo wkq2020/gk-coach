@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>公考学习助手 · 本地学习台</title>
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-mark">GK</span>
+      <div><h1>公考学习助手</h1><p>本地学习台 · 数据只留在这台电脑</p></div>
+    </div>
+    <nav class="main-nav" aria-label="主要页面">
+      <button class="nav-button active" data-page="dashboard" type="button">学习概览</button>
+      <button class="nav-button" data-page="daily" type="button">今日学习</button>
+      <button class="nav-button" data-page="mock" type="button">模考训练</button>
+      <button class="nav-button" data-page="generator" type="button">AI 出题</button>
+      <button class="nav-button" data-page="library" type="button">题库来源</button>
+      <button class="nav-button" data-page="wrong" type="button">错题分析</button>
+      <button class="nav-button" data-page="favorites" type="button">收藏题 <span id="nav-favorite-count" class="nav-count">0</span></button>
+      <button class="nav-button" data-page="review" type="button">间隔复习 <span id="nav-due-count" class="nav-count">0</span></button>
+    </nav>
+    <button id="theme-toggle" class="secondary-button small theme-toggle" type="button" aria-label="切换为浅色主题" aria-pressed="false">浅色模式</button>
+    <div class="connection"><span class="connection-dot"></span>本地已连接</div>
+  </header>
+
+  <main class="app-main">
+    <div id="fatal-error" class="fatal-error hidden" role="alert"></div>
+
+    <section id="page-dashboard" class="page active" aria-labelledby="dashboard-title">
+      <div class="hero">
+        <div><p class="eyebrow">LOCAL STUDY WORKSPACE</p><h2 id="dashboard-title">把每一次练习，变成下一次进步</h2><p id="profile-summary" class="hero-copy">正在读取学习目标…</p></div>
+        <div class="hero-date"><span id="current-date">—</span><small>今天也值得认真练习</small></div>
+      </div>
+      <div class="stat-grid">
+        <article class="stat-card"><span class="stat-label">已完成模考</span><strong id="stat-mocks">—</strong><span class="stat-note">近 30 天</span></article>
+        <article class="stat-card"><span class="stat-label">作答正确率</span><strong id="stat-accuracy">—</strong><span class="stat-note">按可判分作答计算</span></article>
+        <article class="stat-card"><span class="stat-label">平均每题用时</span><strong id="stat-duration">—</strong><span class="stat-note">关注速度，也关注质量</span></article>
+        <article class="stat-card accent"><span class="stat-label">今日待复习</span><strong id="stat-due">—</strong><button class="text-button" data-page="review" type="button">进入复习 →</button></article>
+      </div>
+      <div class="dashboard-grid">
+        <article class="panel">
+          <div class="panel-heading"><div><p class="eyebrow">NEXT ACTIONS</p><h3>接下来要做</h3></div><span class="panel-tag">少量而具体</span></div>
+          <div id="task-list" class="task-list loading-block">正在整理学习任务…</div>
+          <div id="task-management" class="task-management hidden" role="region" aria-label="待办管理"></div>
+        </article>
+        <article class="panel">
+          <div class="panel-heading"><div><p class="eyebrow">EVIDENCE</p><h3>薄弱点证据</h3></div><span class="panel-tag">不只看错题数</span></div>
+          <div id="weakness-list" class="weakness-list loading-block">正在分析作答证据…</div>
+        </article>
+      </div>
+      <article class="panel recent-panel">
+        <div class="panel-heading"><div><p class="eyebrow">RECENT MOCKS</p><h3>最近模考</h3></div><button class="secondary-button small" data-page="mock" type="button">开始新模考</button></div>
+        <div class="table-wrap"><table><thead><tr><th>名称</th><th>完成时间</th><th>答对 / 判分</th><th>成绩</th></tr></thead><tbody id="recent-mocks"></tbody></table></div>
+      </article>
+    </section>
+
+    <section id="page-daily" class="page" aria-labelledby="daily-title">
+      <div class="section-heading"><div><p class="eyebrow">DAILY MICRO LEARNING</p><h2 id="daily-title">选一种能力，利用今天的碎片时间</h2><p>每次只进行一个小活动，Kimi 会等待你的回答再给反馈。没有自动批量出题，也不要求每天完成全部能力。</p></div><span class="panel-tag">主动回忆 · 交互反馈</span></div>
+      <form id="daily-form" class="panel daily-form">
+        <div class="daily-options" role="group" aria-label="能力类型">
+          <label class="daily-option"><input type="radio" name="daily-type" value="vocabulary" checked><span><strong>词语与成语辨析</strong><small>2～3 组近义词，遮义回忆、比较语境并造句</small></span></label>
+          <label class="daily-option"><input type="radio" name="daily-type" value="main_idea"><span><strong>阅读理解与主旨把握</strong><small>概括话题与观点，分析转折、因果和总分结构</small></span></label>
+          <label class="daily-option"><input type="radio" name="daily-type" value="common_knowledge"><span><strong>常识与政治理论储备</strong><small>少量知识卡片，稳定知识与更新内容分开</small></span></label>
+          <label class="daily-option"><input type="radio" name="daily-type" value="data_speed"><span><strong>资料分析速算</strong><small>增长率、比重、倍数与估算，检查单位和基期</small></span></label>
+          <label class="daily-option"><input type="radio" name="daily-type" value="logic_rules"><span><strong>逻辑规则与图形规律</strong><small>2～3 道小题，说清自己依据什么规则判断</small></span></label>
+          <label class="daily-option"><input type="radio" name="daily-type" value="quantity_model"><span><strong>数量关系基础模型</strong><small>研究一道典型题，隔天不看解析重做</small></span></label>
+          <label class="daily-option"><input type="radio" name="daily-type" value="shenlun_expression"><span><strong>申论概括与规范表达</strong><small>50～100 字概括，依据材料修改口语化表达</small></span></label>
+          <label class="daily-option"><input type="radio" name="daily-type" value="policy_language"><span><strong>时政理解与政策语言</strong><small>事实、背景、关键词分开，保留来源和日期</small></span></label>
+        </div>
+        <div class="daily-settings">
+          <label>本次时长<select id="daily-minutes"><option value="5">约 5 分钟</option><option value="10" selected>约 10 分钟</option><option value="15">约 15 分钟</option></select></label>
+          <label>练习主题（可选）<input id="daily-topic" maxlength="200" placeholder="例如：易混成语、增长率、工程问题"></label>
+          <button id="create-daily-task" class="primary-button" type="submit">确认并开始练习</button>
+        </div>
+        <p class="form-hint">确认后仅将所选能力、时长和主题交给当前 Kimi 会话；后续资料由你在对话中决定是否提供。</p>
+      </form>
+      <div id="daily-task-status" class="panel daily-task-status hidden"></div>
+      <article id="daily-result" class="panel daily-result hidden"><div class="panel-heading"><div><p class="eyebrow">PRACTICE RESULT</p><h3>练习记录与后续建议</h3></div><span class="panel-tag">保留真实作答</span></div><pre id="daily-result-content"></pre></article>
+    </section>
+
+    <section id="page-mock" class="page" aria-labelledby="mock-title">
+      <div id="mock-setup" class="setup-layout">
+        <div class="setup-intro"><p class="eyebrow">FOCUSED PRACTICE</p><h2 id="mock-title">一场有边界的专注练习</h2><p>设定范围和时间，系统会保存试卷快照。作答即时保存，中途刷新也能继续。</p><ul class="feature-list"><li>进行时不显示答案与正误</li><li>共享材料题保持完整</li><li>交卷后展示来源与全部答案版本</li></ul></div>
+        <form id="mock-form" class="panel mock-form">
+          <h3>新模考</h3>
+          <label>练习名称<input id="mock-name" name="title" maxlength="80" value="行测专项练习"></label>
+          <label>考试类型<select id="mock-exam-type" name="exam_type"><option value="national">国考</option><option value="provincial">省考</option><option value="xuanxiao">选调生</option><option value="linxuan">公务员遴选</option><option value="public_institution">事业单位</option><option value="other">其他</option></select></label>
+          <label id="mock-exam-name-label" class="hidden">具体考试名称<select id="mock-exam-name" name="exam_name"><option value="">全部其他考试</option></select></label>
+          <label>知识点<select id="mock-taxonomy" name="taxonomy"><option value="">全部知识点</option></select></label>
+          <label>抽题策略<select id="mock-strategy"><option value="smart">新题优先（推荐）</option><option value="random">完全随机</option></select></label>
+          <label>近期避让<select id="mock-avoid-recent"><option value="0">不避让</option><option value="1">最近 1 场</option><option value="3" selected>最近 3 场</option><option value="5">最近 5 场</option></select></label>
+          <label class="checkbox-label mock-allow-repeat"><input id="mock-allow-repeat" type="checkbox" checked>候选不足时允许已做题</label>
+          <div class="form-row"><label>题量<input id="mock-count" type="number" min="1" max="50" value="5" required></label><label>限时（分钟）<input id="mock-minutes" type="number" min="1" max="240" value="10" required></label></div>
+          <p id="mock-error" class="form-error hidden" role="alert"></p>
+          <button id="start-mock-button" class="primary-button full" type="submit">开始模考</button>
+          <p class="form-hint">没有可用题目时会明确提示，不生成虚假试卷。</p>
+        </form>
+      </div>
+
+      <div id="mock-active" class="hidden">
+        <div class="mock-toolbar panel"><div><span class="eyebrow">CURRENT MOCK</span><h3 id="active-mock-title">—</h3></div><div class="timer-block"><span>剩余时间</span><strong id="mock-timer">--:--</strong></div></div>
+        <div class="progress-meta"><span id="question-progress">第 1 / 1 题</span><span id="save-status">作答会自动保存</span></div>
+        <div class="progress-track"><div id="mock-progress-bar" class="progress-bar"></div></div>
+        <article class="question-card panel">
+          <div class="question-meta"><span id="question-origin" class="badge">—</span><span id="question-answer-type" class="badge muted">—</span><span id="question-taxonomy" class="question-taxonomy">—</span></div>
+          <pre id="question-material" class="question-material hidden"></pre>
+          <div id="question-material-assets" class="question-assets"></div>
+          <div id="question-assets" class="question-assets"></div>
+          <h3 id="question-stem" class="question-stem">—</h3>
+          <div id="question-options" class="option-list"></div>
+          <div class="answer-settings">
+            <fieldset class="confidence-fieldset">
+              <legend>作答信心</legend>
+              <div id="answer-confidence" class="confidence-options" role="group" aria-label="作答信心">
+                <button class="confidence-option" type="button" data-confidence="1" aria-pressed="false" aria-label="1 · 很不确定"><strong>1</strong><small>很不确定</small></button>
+                <button class="confidence-option" type="button" data-confidence="2" aria-pressed="false" aria-label="2 · 不太确定"><strong>2</strong><small>不太确定</small></button>
+                <button class="confidence-option" type="button" data-confidence="3" aria-pressed="false" aria-label="3 · 一般"><strong>3</strong><small>一般</small></button>
+                <button class="confidence-option" type="button" data-confidence="4" aria-pressed="false" aria-label="4 · 比较有把握"><strong>4</strong><small>比较有把握</small></button>
+                <button class="confidence-option" type="button" data-confidence="5" aria-pressed="false" aria-label="5 · 很有把握"><strong>5</strong><small>很有把握</small></button>
+              </div>
+              <span class="confidence-note">不选择代表未记录，再次点击可取消</span>
+            </fieldset>
+            <label class="checkbox-label"><input id="answer-marked" type="checkbox">标记疑问</label>
+          </div>
+          <div class="question-actions"><button id="previous-question" class="secondary-button" type="button">上一题</button><button id="next-question" class="primary-button" type="button">保存并下一题</button></div>
+        </article>
+        <button id="finish-mock" class="finish-button" type="button">交卷并查看结果</button>
+        <div id="finish-confirm" class="finish-confirm hidden" role="group" aria-label="确认交卷">
+          <span>确定要交卷吗？提交后不能修改本场作答。</span>
+          <div><button id="confirm-finish" class="primary-button" type="button">确认交卷</button><button id="cancel-finish" class="secondary-button" type="button">继续作答</button></div>
+        </div>
+      </div>
+
+      <div id="mock-results" class="hidden">
+        <div class="result-hero panel"><p class="eyebrow">MOCK COMPLETE</p><h2>本次模考已完成</h2><div class="result-score"><strong id="result-score">—</strong><span>分</span></div><p id="result-summary">—</p><p id="result-confidence-summary" class="confidence-summary"></p><div class="result-actions"><button id="new-mock" class="primary-button" type="button">再来一场</button><button class="secondary-button" data-page="dashboard" type="button">查看学习概览</button></div></div>
+        <div class="dashboard-grid"><article class="panel"><div class="panel-heading"><h3>模块表现</h3></div><div id="result-modules"></div></article><article class="panel"><div class="panel-heading"><h3>结果说明</h3></div><p class="muted-copy">判分来自试卷答案快照。AI 答案只用于参考，不能视为官方结论；冲突版本会保留展示。</p></article></div>
+        <div id="result-items" class="result-items"></div>
+      </div>
+    </section>
+
+    <section id="page-generator" class="page" aria-labelledby="generator-title">
+      <div class="section-heading"><div><p class="eyebrow">SOURCE-GROUNDED GENERATION</p><h2 id="generator-title">把你的资料，变成可核对的练习</h2><p>模型只依据粘贴资料生成候选题，并逐题提供原文依据。生成结果经过契约校验后，仍需你预览并确认才会入库。</p></div><span class="panel-tag">模拟题 · AI 参考答案</span></div>
+      <form id="generation-form" class="panel generation-form">
+        <div class="generation-modes" role="group" aria-label="出题模式">
+          <label class="generation-mode"><input type="radio" name="generation-mode" value="data_analysis" checked><span><strong>资料分析题</strong><small>统计数字、表格、指标与比较关系，保留材料、单位和计算过程</small></span></label>
+          <label class="generation-mode"><input type="radio" name="generation-mode" value="knowledge"><span><strong>知识考点题</strong><small>历史、文学、传统文化、基础地理及物理化学生物等原理资料</small></span></label>
+        </div>
+        <div class="generation-fields">
+          <label>任务名称（可选）<input id="generation-title" maxlength="100" placeholder="例如：增长率专项练习"></label>
+          <label>出题数量<input id="generation-count" type="number" min="1" max="10" value="5" required></label>
+          <label>目标练习考试<select id="generation-exam-type"><option value="national">国考</option><option value="provincial">省考</option><option value="xuanxiao">选调生</option><option value="linxuan">公务员遴选</option><option value="public_institution">事业单位</option><option value="other">其他</option></select></label>
+          <label>考试名称（其他类型必填）<input id="generation-exam-name" maxlength="200" placeholder="默认使用考试类型名称"></label>
+          <label id="generation-subject-field" class="hidden">资料学科<select id="generation-subject"><option value="auto">按资料识别</option><option value="history">历史</option><option value="literature">文学</option><option value="traditional_culture">传统文化</option><option value="geography">基础地理</option><option value="physics">物理</option><option value="chemistry">化学</option><option value="biology">生物</option><option value="general_science">基础科学原理</option></select></label>
+          <label>来源名称<input id="generation-source-name" value="粘贴知识资料" maxlength="200" required></label>
+        </div>
+        <label class="generation-content">知识文本<textarea id="generation-content" rows="14" maxlength="200000" required placeholder="粘贴用于出题的资料。只根据资料内容生成，不补充资料外事实；最多 200000 字符。"></textarea><span id="generation-char-count" class="generation-char-count">0 / 200000 字符</span></label>
+        <label class="generation-usage">使用说明<textarea id="generation-usage" rows="2" required>用户粘贴的资料，仅限个人学习；生成题均为 AI 模拟题，答案和解析需用户复核</textarea></label>
+        <label class="checkbox-label generation-consent"><input id="generation-confirm" type="checkbox" required>我确认将粘贴资料交给当前 Kimi 会话生成题目；不自动公开或上传到其他服务</label>
+        <div class="generation-actions"><p>资料不足时会返回缺失信息和补充建议，不会强行凑题。</p><button id="create-generation-task" class="primary-button" type="submit">生成 AI 出题任务</button></div>
+      </form>
+      <div id="generation-task-status" class="panel generation-task-status hidden"></div>
+      <article id="generation-result" class="panel generation-result hidden"><div class="panel-heading"><div><p class="eyebrow">GENERATION RESULT</p><h3>生成说明与候选内容</h3></div><span class="panel-tag">事实和计算仍需复核</span></div><pre id="generation-result-content"></pre></article>
+    </section>
+
+    <section id="page-wrong" class="page" aria-labelledby="wrong-title">
+      <div class="section-heading"><div><p class="eyebrow">WRONG QUESTION REVIEW</p><h2 id="wrong-title">让每一道错题，都说清下一步</h2><p>选择真实历史错题，生成由 Kimi 处理的分析任务。模型给出薄弱环节、候选错因和针对性建议，不修改成绩与复习排程。</p></div><span class="panel-tag">本地快照 · 明确转发</span></div>
+      <form id="wrong-filters" class="panel wrong-filters">
+        <label>时间范围<select id="wrong-days"><option value="0">全部历史</option><option value="30">近 30 天</option><option value="90">近 90 天</option><option value="365">近一年</option></select></label>
+        <label>知识点<select id="wrong-taxonomy"><option value="">全部知识点</option></select></label>
+        <label class="checkbox-label wrong-repeat"><input id="wrong-repeat" type="checkbox">只看重复错误</label>
+        <label class="checkbox-label wrong-repeat" title="隐藏后退出错题专项和首页错题待办；普通抽题与成绩不受影响"><input id="wrong-show-hidden" type="checkbox">显示已隐藏</label>
+        <button id="refresh-wrong" class="secondary-button" type="submit">查询错题</button>
+      </form>
+      <div class="wrong-list-heading"><span id="wrong-total">正在读取…</span><button id="wrong-select-all" class="text-button" type="button">选择当前全部</button></div>
+      <div id="wrong-list" class="wrong-list loading-block">正在读取历史错题…</div>
+
+      <form id="wrong-task-form" class="panel wrong-task-form">
+        <div class="panel-heading"><div><p class="eyebrow">MODEL HANDOFF</p><h3>生成错题分析任务包</h3></div><span id="wrong-selected-count" class="panel-tag">已选 0 题</span></div>
+        <div class="wrong-task-fields">
+          <label>分析重点<select id="wrong-focus"><option value="comprehensive">综合错因与学习建议</option><option value="knowledge">知识缺口</option><option value="method">解题方法</option><option value="time">时间与作答策略</option></select></label>
+          <label class="wrong-context">补充说明（可选）<textarea id="wrong-context" rows="2" maxlength="2000" placeholder="例如：资料分析经常知道公式，但计算时容易出错"></textarea></label>
+        </div>
+        <div class="wrong-task-bottom">
+          <label class="checkbox-label wrong-consent"><input id="wrong-confirm" type="checkbox" required>我确认将所选题目、历史作答、参考答案及相关图片交给当前 Kimi 会话分析</label>
+          <button id="create-wrong-task" class="primary-button" type="submit" disabled>生成分析任务包</button>
+        </div>
+        <p id="wrong-hidden-selection" class="form-hint hidden"></p>
+        <p class="form-hint">每次最多 50 道题、200 次错误；只生成本地任务包，不会在点击时自动调用模型或上传数据。</p>
+        <p class="vision-note">如错题包含图片，题干、选项和解析图片会一并打包。执行分析前，请在 Kimi Code 选择支持图像处理的模型；不支持图像输入时只进行文本分析。</p>
+      </form>
+      <div id="wrong-task-status" class="panel wrong-task-status hidden"></div>
+      <article id="wrong-result" class="panel wrong-result hidden"><div class="panel-heading"><div><p class="eyebrow">ANALYSIS RESULT</p><h3>模型分析结果</h3></div><span class="panel-tag">建议仍需你确认</span></div><pre id="wrong-result-content"></pre></article>
+    </section>
+
+    <section id="page-favorites" class="page" aria-labelledby="favorites-title">
+      <div class="section-heading"><div><p class="eyebrow">SAVED FOR REPRACTICE</p><h2 id="favorites-title">把没把握的题，留下再做</h2><p>收藏是独立的手动练习范围。答对但信心不足、答错或只是想再看的题都可以加入，不会改变成绩和错题统计。</p></div><span class="panel-tag">不影响判分与诊断</span></div>
+      <div class="favorite-toolbar panel">
+        <div class="favorite-counts"><span id="favorite-total">正在读取…</span><strong id="favorite-available">—</strong><small>当前可组卷</small></div>
+        <form id="favorite-mock-form" class="favorite-mock-form">
+          <label>题量<input id="favorite-mock-count" type="number" min="1" max="50" value="10" required></label>
+          <label>限时（分钟）<input id="favorite-mock-minutes" type="number" min="1" max="240" value="10" required></label>
+          <button id="start-favorite-mock" class="primary-button" type="submit" disabled>开始收藏练习</button>
+        </form>
+      </div>
+      <p class="form-hint favorite-note">收藏练习允许重复并优先较早作答的题；已删除的收藏保留为归档，恢复后才能组卷。</p>
+      <div id="favorite-list" class="favorite-list loading-block">正在读取收藏题…</div>
+    </section>
+
+    <section id="page-review" class="page" aria-labelledby="review-title">
+      <div class="section-heading"><div><p class="eyebrow">SPACED REVIEW</p><h2 id="review-title">在快要忘记时，再遇见一次</h2><p>根据真实反馈安排下次复习。忘记会重新进入学习队列，掌握不是永久标签。</p></div><button id="refresh-reviews" class="secondary-button" type="button">刷新队列</button></div>
+      <div class="review-summary panel"><div><span>当前到期</span><strong id="review-total">—</strong></div><p>先完成少量到期卡片，不必一次清空全部资料。</p></div>
+      <div id="review-list" class="review-list loading-block">正在读取复习队列…</div>
+    </section>
+    <section id="page-library" class="page" aria-labelledby="library-title">
+      <div class="section-heading"><div><p class="eyebrow">QUESTION LIBRARY</p><h2 id="library-title">每道题，都能回到它的来源</h2><p>导入本地文件或整个文件夹，按来源查看当前题库中的真题、模拟题与答案版本。</p></div><button id="toggle-import" class="primary-button" type="button">导入本地题库</button></div>
+      <form id="import-form" class="panel import-form hidden">
+        <div class="panel-heading"><div><p class="eyebrow">LOCAL IMPORT</p><h3>先预览，再确认导入</h3></div><button id="close-import" class="text-button" type="button">收起</button></div>
+        <div class="import-fields">
+          <label class="wide">本地文件或文件夹绝对路径<div class="path-selection"><input id="import-path" placeholder="D:\exam\questions，也可点击右侧选择文件"><button id="select-import-files" class="secondary-button" type="button" title="打开资源管理器，可选择一个或多个文件">选择文件…</button><button id="select-import-folder" class="secondary-button" type="button" title="打开资源管理器，选择一个题库文件夹">选择文件夹…</button></div></label>
+          <label>文件格式<select id="import-format"><option value="auto">自动识别</option><option value="json">JSON</option><option value="jsonl">JSONL</option><option value="csv">CSV</option><option value="markdown">Markdown</option><option value="doc">DOC（需本机转换）</option><option value="docx">DOCX</option><option value="pdf">PDF</option></select></label>
+          <label>重复题分类处理<select id="import-classification-policy"><option value="preserve_local">保留当前题库分类（默认）</option><option value="use_file">采用文件中的分类</option></select></label>
+          <label id="import-cross-source-label" class="hidden">跨来源同内容题<select id="import-cross-source-policy"><option value="review">先核对差异（默认）</option><option value="merge">合并到唯一候选题</option><option value="separate">明确保留两题</option></select></label>
+          <label>来源名称<input id="import-source-name" value="本地导入题库" maxlength="200" required></label>
+          <label class="wide">使用说明<textarea id="import-usage" rows="2" required>用户提供的本地资料，仅限个人学习使用；再分发权利另行确认</textarea></label>
+          <label>内容许可（可选）<input id="import-license" placeholder="例如 CC-BY-4.0；无许可请留空"></label>
+          <label class="checkbox-label import-allow"><input id="import-allow" type="checkbox">我确认有权再分发这些内容</label>
+        </div>
+        <div id="import-selected-files" class="selected-import-files hidden"></div>
+        <div id="import-drop-zone" class="import-drop-zone" aria-label="拖入多个题库文件或一个文件夹">
+          <strong id="drop-zone-title">拖入多个文件或一个文件夹到这里</strong>
+          <span id="drop-zone-detail">保留目录和图片；仅本地暂存，检查后仍需确认导入</span>
+        </div>
+        <p class="form-hint">可直接输入路径，或点击“选择文件…”多选文件、“选择文件夹…”选择一个题库文件夹，也可拖入多个文件或一个文件夹。自动识别支持混合 JSON / JSONL / CSV / Markdown；最多 100 个题库文件、50 MB；拖入暂存的题库与图片合计最多 1100 个文件。DOC / DOCX / PDF 每次单独一个，经模型转换后再确认导入。</p>
+        <div class="import-actions"><button id="preprocess-markdown" class="text-button" type="button">预处理 Markdown</button><button id="preview-import" class="secondary-button" type="submit">检查并预览</button></div>
+        <div id="import-preview" class="import-preview hidden"></div>
+      </form>
+
+      <form id="source-metadata-form" class="panel import-form hidden">
+        <div class="panel-heading"><div><p class="eyebrow">BULK METADATA</p><h3>批量编辑来源属性</h3></div><button id="close-source-metadata" class="text-button" type="button">取消</button></div>
+        <p id="source-metadata-target" class="source-metadata-target"></p>
+        <div class="import-fields">
+          <label>题目性质<select id="source-edit-origin"><option value="">不修改</option><option value="genuine">真题</option><option value="simulated">模拟题</option><option value="adapted">改编题</option><option value="unknown">来源待核实</option></select></label>
+          <label>考试类型<select id="source-edit-exam"><option value="">不修改</option><option value="national">国考</option><option value="provincial">省考</option><option value="xuanxiao">选调生</option><option value="linxuan">公务员遴选</option><option value="public_institution">事业单位</option><option value="other">其他</option></select></label>
+          <label id="source-edit-exam-name-label" class="wide hidden">具体考试名称（其他类型必填）<input id="source-edit-exam-name" maxlength="200" placeholder="留空使用标准类型名称；其他类型必须填写"></label>
+        </div>
+        <p class="form-hint">只修改当前题目，默认跳过多来源题；目标分类冲突会阻止整批修改。历史成绩、试卷快照和原始文件不变。</p>
+        <div class="import-actions"><button id="preview-source-metadata" class="secondary-button" type="submit">预览批量修改</button></div>
+      </form>
+      <div id="source-metadata-preview" class="panel import-preview hidden" role="region" aria-label="批量属性修改预览"></div>
+
+      <div id="deletion-preview" class="panel deletion-preview hidden" role="region" aria-label="删除确认"></div>
+      <div class="library-layout">
+        <aside class="panel source-panel">
+          <div class="panel-heading"><div><p class="eyebrow">SOURCES</p><h3>已导入文件</h3></div><span id="source-total" class="panel-tag">0 个来源</span></div>
+          <input id="source-search" class="source-search" placeholder="按文件名或文件夹筛选" aria-label="按文件名或文件夹筛选">
+          <div id="source-list" class="source-list loading-block">正在读取来源…</div>
+        </aside>
+        <div class="library-content">
+          <div class="panel library-filters">
+            <input id="question-search" placeholder="搜索题干或材料" aria-label="搜索题干或材料">
+            <select id="library-origin" aria-label="题目性质"><option value="">全部性质</option><option value="genuine">真题</option><option value="simulated">模拟题</option><option value="adapted">改编题</option><option value="unknown">来源待核实</option></select>
+            <select id="question-exam" aria-label="考试类型"><option value="">全部考试类型</option><option value="national">国考</option><option value="provincial">省考</option><option value="xuanxiao">选调生</option><option value="linxuan">公务员遴选</option><option value="public_institution">事业单位</option><option value="other">其他</option></select>
+            <select id="library-taxonomy" aria-label="知识点"><option value="">全部知识点</option></select>
+            <button id="apply-question-filters" class="secondary-button" type="button">筛选</button>
+            <label class="checkbox-label archived-filter"><input id="library-show-archived" type="checkbox">只看已删除</label>
+          </div>
+          <div id="active-source-filter" class="active-source-filter hidden"><span></span><button id="clear-source-filter" class="text-button" type="button">清除来源筛选</button></div>
+          <div class="question-results-meta"><span id="question-total">—</span><div class="question-pagination"><button id="questions-prev" class="text-button" type="button">上一页</button><form id="question-page-form" class="page-jump"><input id="question-page-number" type="number" min="1" value="1" required aria-label="目标页码"><span id="question-page-count">/ 1 页</span><button id="question-page-go" class="text-button" type="submit">转到</button></form><button id="questions-next" class="text-button" type="button">下一页</button></div></div>
+          <div id="question-list" class="question-list loading-block">正在读取题目…</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">gk-coach · 本地 Web 界面 <span>无外部脚本、无云端同步、无自动上传</span></footer>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

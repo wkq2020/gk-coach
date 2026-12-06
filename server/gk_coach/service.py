@@ -1,0 +1,86 @@
+import json
+import sqlite3
+
+from . import PLUGIN_VERSION
+from .affairs import AffairsMixin
+from .backup import BackupMixin
+from .daily_practice import DailyPracticeMixin
+from .db import Database, SCHEMA_VERSION
+from .deletions import DeletionMixin
+from .favorites import FavoriteMixin
+from .knowledge import KnowledgeMixin
+from .learning import LearningMixin
+from .model_task_mixin import ModelTaskMixin
+from .packs import PackImportMixin, PackMixin
+from .question_collections import QuestionCollectionMixin
+from .question_generation import QuestionGenerationMixin
+from .questions import QuestionsMixin
+from .source_metadata import SourceMetadataMixin
+from .task_management import TaskManagementMixin
+from .taxonomy import EXAM_TYPES, seed_taxonomy
+from .tool_schemas import TOOLS
+from .util import CoachError, default_data_dir, json_value, utc_now
+from .wrong_analysis import WrongAnalysisMixin
+
+
+class Service(DailyPracticeMixin, QuestionGenerationMixin, FavoriteMixin, TaskManagementMixin, DeletionMixin, SourceMetadataMixin, WrongAnalysisMixin, QuestionCollectionMixin, QuestionsMixin, LearningMixin, KnowledgeMixin, AffairsMixin, ModelTaskMixin, PackMixin, PackImportMixin, BackupMixin):
+    def __init__(self, data_dir=None):
+        self.data_dir = default_data_dir() if data_dir is None else data_dir
+        self.db = Database(self.data_dir / "learning.db")
+        with self.db.transaction() as connection:
+            seed_taxonomy(connection)
+
+    def call(self, name, arguments):
+        if name not in {tool["name"] for tool in TOOLS}:
+            raise CoachError(f"未知工具：{name}")
+        return getattr(self, name)(arguments)
+
+    def health(self, arguments):
+        with self.db.read() as connection:
+            counts = {}
+            for table in ("questions", "knowledge_cards", "mocks", "attempts", "favorite_questions", "reviews", "current_affairs"):
+                counts[table] = connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+            integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
+        return {
+            "ok": integrity == "ok",
+            "plugin_version": PLUGIN_VERSION,
+            "schema_version": SCHEMA_VERSION,
+            "data_dir": str(self.data_dir),
+            "integrity": integrity,
+            "counts": counts,
+            "external_network_required": False,
+        }
+
+    def configure_profile(self, arguments):
+        allowed = {"exam_type", "exam_name", "syllabus_version", "region", "target_year", "daily_minutes", "stage"}
+        exam_type = arguments.get("exam_type")
+        if exam_type is not None and exam_type not in EXAM_TYPES:
+            raise CoachError("不支持的目标考试类型")
+        if exam_type == "other" and not arguments.get("exam_name"):
+            raise CoachError("目标考试为 other 时必须明确 exam_name")
+        values = {key: value for key, value in arguments.items() if key in allowed}
+        if exam_type and not arguments.get("exam_name"):
+            values["exam_name"] = EXAM_TYPES[exam_type]
+        if "modules" in arguments:
+            if not isinstance(arguments["modules"], list) or not all(isinstance(item, str) for item in arguments["modules"]):
+                raise CoachError("modules 必须是字符串数组")
+            values["modules_json"] = json.dumps(arguments["modules"], ensure_ascii=False)
+        if not values:
+            raise CoachError("至少提供一个要修改的档案字段")
+        values["updated_at"] = utc_now()
+        assignments = ", ".join(f"{key} = ?" for key in values)
+        with self.db.transaction() as connection:
+            connection.execute(
+                f"UPDATE profile SET {assignments} WHERE id = 1",
+                tuple(values.values()),
+            )
+        return self.get_profile({})
+
+    def get_profile(self, arguments):
+        with self.db.read() as connection:
+            row = connection.execute("SELECT * FROM profile WHERE id = 1").fetchone()
+        result = dict(row)
+        result["modules"] = json_value(result.pop("modules_json"), [])
+        result.pop("id", None)
+        return {"ok": True, "profile": result}
+
