@@ -77,8 +77,9 @@ class CollectionConversionTests(unittest.TestCase):
         set_outcomes(task, [{"id": source_id, "status": "converted", "reason": ""} for source_id in ids.values()])
         completed_process = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "model_handoff.py"), "complete", "--task-dir", task["task_dir"]],
-            check=True, capture_output=True, text=True,
+            check=False, capture_output=True, text=True,
         )
+        self.assertEqual(completed_process.returncode, 0, completed_process.stdout + completed_process.stderr)
         completed = json.loads(completed_process.stdout)
         self.assertEqual(completed["import_format"], "json")
         self.assertEqual(completed["conversion_summary"], {"source_count": 2, "converted_sources": 2, "empty_sources": 0, "question_count": 2})

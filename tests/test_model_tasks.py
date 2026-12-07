@@ -48,8 +48,9 @@ class ModelTaskTests(unittest.TestCase):
             Path(task["result_path"]).write_text(original, encoding="utf-8")
             completed_process = subprocess.run(
                 [sys.executable, str(ROOT / "scripts" / "model_handoff.py"), "complete", "--task-dir", task["task_dir"]],
-                check=True, capture_output=True, text=True,
+                check=False, capture_output=True, text=True,
             )
+            self.assertEqual(completed_process.returncode, 0, completed_process.stdout + completed_process.stderr)
             completed = json.loads(completed_process.stdout)
             self.assertEqual(completed["status"], "completed")
             preview = service.preview_question_import({"path": completed["result_path"], "format": "markdown", "source_name": "任务测试", "usage_note": "测试"})

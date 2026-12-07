@@ -82,8 +82,9 @@ class WrongAnalysisTests(unittest.TestCase):
         Path(task["result_path"]).write_text(sections + "\n\n" + coverage, encoding="utf-8")
         completed_process = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "model_handoff.py"), "complete", "--task-dir", task["task_dir"]],
-            check=True, capture_output=True, text=True,
+            check=False, capture_output=True, text=True,
         )
+        self.assertEqual(completed_process.returncode, 0, completed_process.stdout + completed_process.stderr)
         self.assertEqual(json.loads(completed_process.stdout)["status"], "completed")
         result = self.service.get_model_task_result({"task_id": task["id"]})
         self.assertIn("## 针对性建议", result["content"])
