@@ -24,7 +24,8 @@ def main():
         result = store.claim(directory.name)
     else:
         result = store.complete(directory.name)
-    print(json.dumps(result, ensure_ascii=False))
+    ascii_only = (sys.stdout.encoding or "").lower() not in {"utf-8", "utf8", "utf-8-sig", "cp65001"}
+    print(json.dumps(result, ensure_ascii=ascii_only))
 
 
 if __name__ == "__main__":
