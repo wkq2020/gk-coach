@@ -281,6 +281,16 @@ input:hover, select:hover { border-color: var(--field-hover); }
 .generation-mode strong, .generation-mode small { display: block; }
 .generation-mode strong { margin-bottom: 6px; color: var(--text); font-size: 14px; }
 .generation-mode small { color: var(--muted); font-size: 10px; line-height: 1.7; }
+.difficulty-setting { margin: -4px 0 22px; }
+.difficulty-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.difficulty-heading strong { color: var(--text); font-size: 13px; }
+.difficulty-heading span { color: var(--muted); font-size: 11px; line-height: 1.7; text-align: right; }
+.difficulty-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.difficulty-choice { min-height: 42px; padding: 10px 16px; color: var(--muted); border: 1px solid var(--border); border-radius: 10px; background: var(--field); font-size: 13px; font-weight: 600; transition: .18s ease; }
+.difficulty-choice:hover { border-color: var(--accent); color: var(--text); }
+.difficulty-choice[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.difficulty-setting > p { margin: 9px 0 0; color: var(--muted); font-size: 10px; line-height: 1.7; }
+.daily-form .difficulty-setting { margin: 20px 0 0; }
 .generation-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
 .generation-content, .generation-usage { position: relative; margin-bottom: 17px; }
 .generation-content textarea, .generation-usage textarea { width: 100%; padding: 14px; color: var(--text); border: 1px solid var(--border); border-radius: 11px; background: var(--field); font: inherit; line-height: 1.8; resize: vertical; }
@@ -444,6 +454,8 @@ input:hover, select:hover { border-color: var(--field-hover); }
   .daily-settings { grid-template-columns: 1fr; }
   .daily-settings .primary-button { grid-column: auto; }
   .generation-actions { align-items: flex-start; flex-direction: column; }
+  .difficulty-heading { align-items: flex-start; flex-direction: column; gap: 5px; }
+  .difficulty-heading span { text-align: left; }
   .wrong-question { gap: 10px; padding: 17px; }
   .wrong-select { flex-basis: 24px; }
   .wrong-select span { display: none; }

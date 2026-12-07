@@ -53,6 +53,29 @@ const state = {
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const EXAM_TYPES = { national: "国考", provincial: "省考", xuanxiao: "选调生", linxuan: "公务员遴选", public_institution: "事业单位", other: "其他" };
+const DIFFICULTY_NAMES = { easy: "基础", medium: "适中", hard: "困难" };
+const GENERATION_DIFFICULTY_HINTS = {
+  data_analysis: {
+    easy: "直接读取或一步计算",
+    medium: "两步计算、指标比较或常见口径转换",
+    hard: "多指标、约两至三步综合计算",
+  },
+  knowledge: {
+    easy: "单个明确概念、事实或原理",
+    medium: "易混概念比较或原理的直接应用",
+    hard: "多条件综合判断或资料内应用",
+  },
+};
+const DAILY_DIFFICULTY_HINTS = {
+  vocabulary: { easy: "明显词义或搭配差异", medium: "近义语境与自主辨析", hard: "误用改正与多维解释" },
+  main_idea: { easy: "明显中心句与直接概括", medium: "综合两处信息与细节取舍", hard: "区分他人观点与作者立场" },
+  common_knowledge: { easy: "单个基础知识点回忆", medium: "易混概念或典型情境", hard: "新情境迁移与材料证据" },
+  data_speed: { easy: "单指标、一个公式与口算", medium: "口径识别、转化与截位估算", hard: "少量干扰数据与独立复核" },
+  logic_rules: { easy: "一个规则、一步判断", medium: "两个条件或一次转换", hard: "多条件约束与逆向或反例" },
+  quantity_model: { easy: "单一模型与正向求解", medium: "一次条件转换与建模解释", hard: "同一道题的多条件耦合" },
+  shenlun_expression: { easy: "显性要点与材料原句", medium: "同义归并与必要限定", hard: "跨句关系与有据分类" },
+  policy_language: { easy: "直接事实与原文关键词", medium: "语境含义与问题措施目标", hard: "条件边界与等义改写" },
+};
 
 function examName(question) {
   return question.exam_name || EXAM_TYPES[question.exam_type] || question.exam_type || "考试";
@@ -1360,6 +1383,18 @@ function jumpToQuestionPage(event) {
   loadQuestions();
 }
 
+function updateDailyDifficultyHint() {
+  const practiceType = document.querySelector('input[name="daily-type"]:checked').value;
+  const difficulty = document.querySelector('button[data-daily-difficulty][aria-pressed="true"]').dataset.dailyDifficulty;
+  $("#daily-difficulty-hint").textContent = DAILY_DIFFICULTY_HINTS[practiceType][difficulty];
+}
+
+function selectDailyDifficulty(difficulty) {
+  if (!DIFFICULTY_NAMES[difficulty]) return;
+  $$("button[data-daily-difficulty]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.dailyDifficulty === difficulty)));
+  updateDailyDifficultyHint();
+}
+
 async function createDailyPracticeTask(event) {
   event.preventDefault();
   const button = $("#create-daily-task");
@@ -1370,6 +1405,7 @@ async function createDailyPracticeTask(event) {
       method: "POST",
       body: JSON.stringify({
         practice_type: document.querySelector('input[name="daily-type"]:checked').value,
+        difficulty: document.querySelector('button[data-daily-difficulty][aria-pressed="true"]').dataset.dailyDifficulty,
         minutes: Number($("#daily-minutes").value),
         topic: $("#daily-topic").value.trim(),
         confirmed: true,
@@ -1392,7 +1428,8 @@ function renderDailyTask(task) {
   const container = $("#daily-task-status");
   container.classList.remove("hidden");
   const statusName = ({ pending: "等待 Kimi 开始", in_progress: "交互练习进行中", completed: "练习记录已校验", invalidated: "结果已变化，需重新校验" })[task.status] || task.status;
-  container.innerHTML = `<div class="panel-heading"><div><p class="eyebrow">DAILY PRACTICE TASK</p><h3>${escapeHtml(statusName)}</h3></div><span class="panel-tag">${escapeHtml(task.practice_name)} · 约 ${escapeHtml(task.minutes)} 分钟</span></div><div class="daily-handoff"><p>任务目录：${escapeHtml(task.task_dir)}</p><p>在 Kimi Code 中发送以下命令，或调用 <strong>gk-daily-practice</strong> Skill 并传入任务目录：</p>${renderCommandCopy(`/gk-coach:daily ${task.task_dir}`)}<p>Kimi 一次只给一个小活动，并等待你的回答。不会自动批量出题或直接修改学习记录。</p>${taskIntegrityNotice(task)}<div class="daily-task-actions"><button id="refresh-daily-task" class="secondary-button" type="button">刷新任务状态</button>${task.status === "completed" && task.can_use_result === true ? '<button id="view-daily-result" class="primary-button" type="button">查看练习记录</button>' : ""}</div></div>`;
+  const difficultyName = DIFFICULTY_NAMES[task.difficulty] || "未设置";
+  container.innerHTML = `<div class="panel-heading"><div><p class="eyebrow">DAILY PRACTICE TASK</p><h3>${escapeHtml(statusName)}</h3></div><span class="panel-tag">${escapeHtml(task.practice_name)} · ${difficultyName} · 约 ${escapeHtml(task.minutes)} 分钟</span></div><div class="daily-handoff"><p>任务目录：${escapeHtml(task.task_dir)}</p><p>在 Kimi Code 中发送以下命令，或调用 <strong>gk-daily-practice</strong> Skill 并传入任务目录：</p>${renderCommandCopy(`/gk-coach:daily ${task.task_dir}`)}<p>Kimi 一次只给一个小活动，并等待你的回答。不会自动批量出题或直接修改学习记录。</p>${taskIntegrityNotice(task)}<div class="daily-task-actions"><button id="refresh-daily-task" class="secondary-button" type="button">刷新任务状态</button>${task.status === "completed" && task.can_use_result === true ? '<button id="view-daily-result" class="primary-button" type="button">查看练习记录</button>' : ""}</div></div>`;
   $("#refresh-daily-task").addEventListener("click", refreshDailyTask);
   if (task.status === "completed" && task.can_use_result === true) $("#view-daily-result").addEventListener("click", viewDailyResult);
 }
@@ -1419,9 +1456,22 @@ async function viewDailyResult() {
   }
 }
 
+function updateGenerationDifficultyHint() {
+  const mode = document.querySelector('input[name="generation-mode"]:checked').value;
+  const difficulty = document.querySelector('button[data-generation-difficulty][aria-pressed="true"]').dataset.generationDifficulty;
+  $("#generation-difficulty-hint").textContent = GENERATION_DIFFICULTY_HINTS[mode][difficulty];
+}
+
+function selectGenerationDifficulty(difficulty) {
+  if (!DIFFICULTY_NAMES[difficulty]) return;
+  $$("button[data-generation-difficulty]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.generationDifficulty === difficulty)));
+  updateGenerationDifficultyHint();
+}
+
 function updateGenerationMode() {
   const mode = document.querySelector('input[name="generation-mode"]:checked').value;
   $("#generation-subject-field").classList.toggle("hidden", mode !== "knowledge");
+  updateGenerationDifficultyHint();
 }
 
 function updateGenerationCharacterCount() {
@@ -1438,6 +1488,7 @@ async function createGenerationTask(event) {
     content: $("#generation-content").value,
     mode,
     question_count: Number($("#generation-count").value),
+    difficulty: document.querySelector('button[data-generation-difficulty][aria-pressed="true"]').dataset.generationDifficulty,
     exam_type: $("#generation-exam-type").value,
     source_name: $("#generation-source-name").value.trim(),
     usage_note: $("#generation-usage").value.trim(),
@@ -1468,12 +1519,14 @@ function renderGenerationTask(task) {
   container.classList.remove("hidden");
   const statusName = ({ pending: "等待 Kimi 处理", in_progress: "Kimi 正在处理", completed: "结果已通过契约校验", invalidated: "结果已变化，需重新校验" })[task.status] || task.status;
   const modeName = task.generation_mode === "data_analysis" ? "资料分析题" : "知识考点题";
+  const difficultyName = DIFFICULTY_NAMES[task.difficulty] || "未设置";
+  const settings = `<p>模式：${modeName} · 难度：${difficultyName} · 请求 ${escapeHtml(task.question_count)} 题 · ${task.chunks.length} 个资料片段。</p>`;
   const outcome = task.can_use_result === true && task.generation_outcome === "ready"
-    ? `<p>已生成 ${escapeHtml(task.generated_question_count)} 道候选题。请查看内容，确认事实、计算和答案后再导入。</p>`
+    ? `<p>已生成 ${escapeHtml(task.generated_question_count)} 道候选题。请查看内容，确认事实、计算、难度依据和答案后再导入。</p>`
     : task.generation_outcome === "insufficient"
-      ? "<p>资料不足以可靠出题。请查看缺失信息和补充建议，不会强行凑题。</p>"
-      : `<p>模式：${modeName} · 请求 ${escapeHtml(task.question_count)} 题 · ${task.chunks.length} 个资料片段。</p>`;
-  container.innerHTML = `<div class="panel-heading"><div><p class="eyebrow">QUESTION GENERATION TASK</p><h3>${escapeHtml(statusName)}</h3></div><span class="panel-tag">${escapeHtml(task.title)}</span></div><div class="generation-handoff"><p>任务目录：${escapeHtml(task.task_dir)}</p><p>在 Kimi Code 中发送以下命令，或调用 <strong>gk-question-generator</strong> Skill 并传入任务目录：</p>${renderCommandCopy(`/gk-coach:generate ${task.task_dir}`)}<p>Web 不调用模型 API。模型必须同时生成 completed.md 和 evidence.json，不能直接写题库。</p>${outcome}${taskIntegrityNotice(task)}<div class="generation-task-actions"><button id="refresh-generation-task" class="secondary-button" type="button">刷新任务状态</button>${task.status === "completed" && task.can_use_result === true ? '<button id="view-generation-result" class="secondary-button" type="button">查看生成内容</button>' : ""}${task.can_use_result === true && task.generation_outcome === "ready" ? '<button id="use-generated-questions" class="primary-button" type="button">预览并导入题目</button>' : ""}</div></div>`;
+      ? "<p>资料不足以按所选题量和目标难度可靠出题。请查看缺失信息和补充建议，不会强行凑题或静默降低难度。</p>"
+      : "";
+  container.innerHTML = `<div class="panel-heading"><div><p class="eyebrow">QUESTION GENERATION TASK</p><h3>${escapeHtml(statusName)}</h3></div><span class="panel-tag">${escapeHtml(task.title)}</span></div><div class="generation-handoff"><p>任务目录：${escapeHtml(task.task_dir)}</p><p>在 Kimi Code 中发送以下命令，或调用 <strong>gk-question-generator</strong> Skill 并传入任务目录：</p>${renderCommandCopy(`/gk-coach:generate ${task.task_dir}`)}<p>Web 不调用模型 API。模型必须同时生成 completed.md 和 evidence.json，不能直接写题库。</p>${settings}${outcome}${taskIntegrityNotice(task)}<div class="generation-task-actions"><button id="refresh-generation-task" class="secondary-button" type="button">刷新任务状态</button>${task.status === "completed" && task.can_use_result === true ? '<button id="view-generation-result" class="secondary-button" type="button">查看生成内容</button>' : ""}${task.can_use_result === true && task.generation_outcome === "ready" ? '<button id="use-generated-questions" class="primary-button" type="button">预览并导入题目</button>' : ""}</div></div>`;
   $("#refresh-generation-task").addEventListener("click", refreshGenerationTask);
   if (task.status === "completed" && task.can_use_result === true) $("#view-generation-result").addEventListener("click", viewGenerationResult);
   if (task.can_use_result === true && task.generation_outcome === "ready") $("#use-generated-questions").addEventListener("click", useGeneratedQuestions);
@@ -2024,8 +2077,11 @@ async function initialize() {
   $("#theme-toggle").addEventListener("click", toggleTheme);
   $$("[data-page]").forEach((button) => button.addEventListener("click", () => showPage(button.dataset.page)));
   $("#daily-form").addEventListener("submit", createDailyPracticeTask);
+  $$("input[name='daily-type']").forEach((input) => input.addEventListener("change", updateDailyDifficultyHint));
+  $$("button[data-daily-difficulty]").forEach((button) => button.addEventListener("click", () => selectDailyDifficulty(button.dataset.dailyDifficulty)));
   $("#generation-form").addEventListener("submit", createGenerationTask);
   $$("input[name='generation-mode']").forEach((input) => input.addEventListener("change", updateGenerationMode));
+  $$("button[data-generation-difficulty]").forEach((button) => button.addEventListener("click", () => selectGenerationDifficulty(button.dataset.generationDifficulty)));
   $("#generation-content").addEventListener("input", updateGenerationCharacterCount);
   $("#mock-form").addEventListener("submit", startMock);
   $("#mock-exam-type").addEventListener("change", () => loadMockExamNames());
@@ -2133,6 +2189,7 @@ async function initialize() {
     saveCurrentAnswer();
   });
   updateImportMode();
+  updateDailyDifficultyHint();
   updateGenerationMode();
   updateGenerationCharacterCount();
   try {

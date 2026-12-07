@@ -25,8 +25,8 @@ whenToUse: 当用户或 Web UI 提供 model-tasks 任务目录，要求模型完
    - `structured_normalize`：写 `completed.md`。先按 `source_format` 阅读 JSON、JSONL 或 CSV 专用规则，保留对象嵌套、行边界、CSV 引号和选项位置，不按逗号粗暴拆分。若存在图片清单，按 original → ref 映射保留全部题目、选项及答案解析图片；清单不完整时明确提示，不能宣称图片已打包。
    - `collection_normalize`：处理一个批量任务中的多个 Markdown/JSON/JSONL/CSV 文件。逐片段读取头部受控 `source-NNN`，每题写“来源文件: source-NNN”，不同文件不得拼接或移动图片。逐一编辑 `source-results.json`，用 `converted` 或带非空原因的 `no_questions` 覆盖全部文件。完成校验会生成 `completed.json`，不要自行编辑派生文件；仍须回 Web 预览并确认。
    - `document_normalize`：写 `completed.md`，并先阅读 `document-report.json`。DOCX 复核表格、公式和复杂版式；PDF 按页处理文本、扫描与混合状态。存在 `required_visual_asset_refs` 时，必须提示用户选择支持图像处理的模型，实际读取全部图片，并填写 `visual-review.md` 每图章节、“视觉状态: 已读取”、直接观察、识别不确定性和结果使用位置。扫描页不得降级为纯文本猜测完成；图表数字、几何连线、公式和复杂表格必须标记人工复核。页面证据可省略不入题，但来源外图片禁止使用。
-   - `question_generation`：转入专用 `gk-question-generator` Skill。只依据粘贴资料生成 `completed.md` 与 `evidence.json`，逐题提供逐字引文和行号；资料分析题保留完整材料与计算，知识考点题不得使用资料外事实。固定 simulated + AI 答案，资料不足使用 insufficient。
-   - `daily_practice`：转入专用 `gk-daily-practice` Skill。按用户选择的八类能力一次只给一个小活动，等待真实作答后反馈；不自动批量出题，不替用户作答，结束后写 result.md 保留真实记录。
+   - `question_generation`：转入专用 `gk-question-generator` Skill。只依据粘贴资料生成 `completed.md` 与 `evidence.json`，逐题提供逐字引文和行号；新任务按 manifest 和 rules.md 的目标难度生成，并记录 `difficulty`、`difficulty_basis`。资料分析题保留完整材料与计算，知识考点题不得使用资料外事实。固定 simulated + AI 答案，资料不足以支持题量或难度时使用 insufficient，不静默降级。
+   - `daily_practice`：转入专用 `gk-daily-practice` Skill。按用户选择的八类能力和 easy/medium/hard 当前档规则一次只给一个小活动，等待真实作答后反馈；不自动批量出题，不替用户作答，不用题量或繁算冒充难度。结束后写 result.md 保留真实记录及实际难度。
    - `question_tutor`：写 `result.md`，包含题目证据、用户思路、逐步讲解、可迁移方法和后续练习，不更改判分。
    - `error_analysis`：写 `result.md`，给出候选错因、证据、用户需确认项和变式练习，不冒充能力分。若契约的 `analysis_type` 为 `historical_wrong_questions`，逐行读取 JSONL 快照，区分重复错误与后续答对，并严格覆盖契约中的全部 `required_attempt_ids`。若存在 `required_asset_refs`，先提示用户选择支持图像处理的模型，再实际读取对应图片并逐项完成“图片分析”；不支持图像输入时明确降级，不得凭文件名或替代文字伪造视觉结论。
    - `study_coach`：写 `result.md`，把本地统计转成少量可执行建议，不重新计算正确率或复习日期。

@@ -11,7 +11,7 @@ whenToUse: 当 Web“今日学习”或 create_daily_practice_task 创建 daily_
 
 ## 工作流程
 
-1. 阅读 `manifest.json`、`TASK.md`、`rules.md` 和 `result-contract.json`，确认 `practice_type`、`minutes` 和可选主题。
+1. 阅读 `manifest.json`、`TASK.md`、`rules.md` 和 `result-contract.json`，确认 `practice_type`、`difficulty`、`minutes` 和可选主题。新请求省略难度时使用 `medium`；有难度锚点的任务只执行当前 `easy`、`medium` 或 `hard` 专项规则，不把难度等同于题量、材料长度或时长。真正旧任务的 manifest 和契约均无 `difficulty`，继续按原规则处理，不补记用户未曾选择的难度；只有一侧有该字段时报告任务不一致，不自行修复。
 2. 运行：
 
    ```bash
@@ -23,7 +23,7 @@ whenToUse: 当 Web“今日学习”或 create_daily_practice_task 创建 daily_
 4. 按 `practice_type` 使用对应练习方式，详见 `${KIMI_SKILL_DIR}/references/practice-types.md`。目标时长只是预算，达到预算或用户想结束时可停止，不强行完成预设数量。
 5. 反馈先指出合理部分，再给出具体证据、问题和下一步。区分用户回答、资料证据与模型建议，不生成模糊“能力分”，不把模型答案当官方结论。
 6. 模型原创练习均属于模拟内容。用户后续提供的资料只作为学习证据；没有合法来源的时政不得冒充最新事实，没有实际图片的图形题不得伪造视觉结论。
-7. 练习结束或用户明确结束时，写 `result.md`，保留真实作答、关键证据和少量后续建议，必须包含“练习类型、已完成活动、用户原始作答、反馈与证据、后续建议”五个二级标题。未完成部分明确标注，不虚构记录。
+7. 练习结束或用户明确结束时，写 `result.md`，保留真实作答、关键证据和少量后续建议，必须包含“练习类型、已完成活动、用户原始作答、反馈与证据、后续建议”五个二级标题。含难度锚点的新任务，“练习类型”首行写“能力名称 / 实际难度（difficulty）”，例如“词语与成语辨析 / 适中（medium）”，随后可附主题或时长，不要并列多个难度；旧任务两侧均无难度锚点时不补写。未完成部分明确标注，不虚构记录。
 8. 运行：
 
    ```bash

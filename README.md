@@ -29,7 +29,9 @@
 - **资料分析题**：围绕统计数字、表格、指标和比较关系，保留材料、单位与计算过程。
 - **知识考点题**：依据历史、文学、传统文化、基础地理和基础科学资料的明确考点出题。
 
-每次生成 1–10 题。模型必须同时给出候选题和证据，包括考点、原文逐字引文、行号及答案理由；资料不足时返回缺失信息，不强行凑题。
+每次生成 1–10 题，并可点击选择 **基础 / 适中 / 困难** 三档目标难度，默认“适中”。资料分析题按计算与指标关系分层，知识考点题按概念理解与条件综合分层；难度是 AI 设计目标，不是统计标定结果，也暂不写入题库。可查看[三档难度对比示例](examples/difficulty-comparison.md)。
+
+模型必须同时给出候选题和证据，包括考点、逐题目标难度与难度依据、原文逐字引文、行号及答案理由；资料不足以支持所选题量或难度时返回缺失信息和调整建议，不强行凑题或静默降级。
 
 只有勾选明确转发确认后才创建任务。生成结果仍需结构校验、Web 预览和用户确认，才能进入本地题库；所有生成题固定为 **模拟题 + AI 答案**。
 
@@ -48,7 +50,9 @@
 | 申论概括与规范表达 | 依据材料修改表达，不模拟官方评分 |
 | 时政理解与政策语言 | 事实、背景、关键词分开，保留来源和日期 |
 
-可选择约 5、10 或 15 分钟。Kimi 一次只给一个小活动，等待你的真实回答后再反馈，不自动批量出题，也不直接修改模考成绩、错题或复习排期。
+可点击选择 **基础 / 适中 / 困难**，默认适中，并选择约 5、10 或 15 分钟。八类能力各有独立的三档规则：例如阅读从明显中心句过渡到作者立场与限定条件，速算从单指标口算过渡到含少量干扰数据的短链估算；困难不靠增加题量、延长材料或繁琐计算。
+
+Kimi 一次只给一个小活动，等待你的真实回答后再反馈，不自动批量出题，也不直接修改模考成绩、错题或复习排期。难度是 AI 交互设计目标，不是统计标定结果；任务记录会保留实际执行难度。
 
 ### 3. 学习概览：用证据安排下一步
 
@@ -317,7 +321,7 @@ python ~/.kimi-code/plugins/managed/gk-coach/server/dashboard.py --open
 python -m unittest discover -s tests -v
 node --check web/app.js
 node --check web/theme.js
-node --test tests/web_copy_test.js tests/web_theme_test.js tests/web_batch_conversion_test.js
+node --test tests/web_copy_test.js tests/web_theme_test.js tests/web_batch_conversion_test.js tests/web_generation_difficulty_test.js tests/web_daily_difficulty_test.js
 python scripts/validate_pack.py examples/public-pack
 python scripts/build_plugin.py
 ```
@@ -330,9 +334,9 @@ python tests/mcp_sdk_smoke.py
 python tests/mcp_e2e.py
 ```
 
-当前版本为 `0.23.0`，本地验证包括 167 个 Python 测试、27 个 JavaScript 测试、42 个 MCP 工具握手及完整学习链路。仓库提供 Windows/Ubuntu 与 Python 3.11/3.13 的 CI 配置；在线结果以 [GitHub Actions](https://github.com/wkq2020/gk-coach/actions) 为准。
+当前版本为 `0.24.0`，本地验证包括 171 个 Python 测试、35 个 JavaScript 测试、42 个 MCP 工具握手及完整学习链路。仓库提供 Windows/Ubuntu 与 Python 3.11/3.13 的 CI 配置；在线结果以 [GitHub Actions](https://github.com/wkq2020/gk-coach/actions) 为准。
 
-构建脚本生成 `dist/gk-coach-0.23.0.zip` 和对应 SHA-256 文件。`dist/`、私人数据库、备份、临时验收资料与模型任务目录不会进入 Git 提交。
+构建脚本生成 `dist/gk-coach-0.24.0.zip` 和对应 SHA-256 文件。`dist/`、私人数据库、备份、临时验收资料与模型任务目录不会进入 Git 提交。
 
 ## 文档与目录
 

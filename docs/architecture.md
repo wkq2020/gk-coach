@@ -66,9 +66,13 @@ JSON/JSONL/CSV 继续复用同一导入校验器，失败单文件可进入 `str
 
 文档任务另有 `document-report.json`。DOCX 图片与 PDF 页面图像实际复制到任务；PDF 页面图像是 `page_evidence`，不要求全部附到结果题目，但必须在 `visual-review.md` 中逐图记录实际读取状态、直接观察、不确定性和使用位置。CLI 校验资源哈希、记录覆盖与结果图片来源，不能替代视觉内容人工复核。结构化源语法损坏时明确标记图片清单不完整，不宣称资源已打包。
 
-`question_generation.py` 接收粘贴文本并创建私人出题任务。`data_analysis` 模式要求完整材料与可复核计算，`knowledge` 模式只按资料明确考点出题。模型生成 `completed.md` 和 `evidence.json`，逐题提供逐字引文、源行号、考点和作答理由；完成时复用 `normalize_question`，再检查题量、四选一、AI 标识、目标分类、知识分类和引文。资料不足允许 `insufficient` 结果，但不能导入。契约通过仍需常规预览与用户确认，不证明事实或计算已核实。专用 `gk-question-generator` Skill 与 `/gk-coach:generate` 复用同一任务目录和 CLI 状态。
+`question_generation.py` 接收粘贴文本并创建私人出题任务。`data_analysis` 模式要求完整材料与可复核计算，`knowledge` 模式只按资料明确考点出题。Web 用三个带 `aria-pressed` 状态的原生按钮提交 `easy|medium|hard`，默认 `medium`；后端按模式生成基础、适中或困难的专项规则，并将选择锚定到 manifest 和结果契约。该目标不写入题库；今日学习复用相同的枚举和按钮形态，但使用独立的分类型交互规则。
 
-`daily_practice.py` 将八类长期能力映射为独立交互提示词。Web 只发送用户选择的能力、时长和可选主题，主题位于不可信源数据而非规则文件，不自动批量生成题目。`gk-daily-practice` 与 `/gk-coach:daily` 每次只推进一个小活动，等待真实作答后反馈。结束时 `result.md` 必须包含练习类型、已完成活动、用户原始作答、反馈与证据、后续建议，CLI 校验非空章节及类型匹配；这些最终文件不能证明完整交互过程。任务不自动修改成绩、错题或复习排期。
+模型生成 `completed.md` 和 `evidence.json`，逐题提供逐字引文、源行号、考点、作答理由；新任务另要求与任务一致的 `difficulty` 和非空 `difficulty_basis`，缺少难度锚点的旧任务继续按原契约处理。完成时复用 `normalize_question`，再检查题量、四选一、AI 标识、目标分类、知识分类和引文。难度字段只供一致性校验与人工复核，不能证明客观难度。资料不足允许 `insufficient` 结果，但不能导入。契约通过仍需常规预览与用户确认，不证明事实或计算已核实。专用 `gk-question-generator` Skill 与 `/gk-coach:generate` 复用同一任务目录和 CLI 状态。
+
+`daily_practice.py` 将八类长期能力映射为独立交互提示词。Web 用三个带 `aria-pressed` 状态的原生按钮发送 `easy|medium|hard`，默认 `medium`，同时发送能力、时长和可选主题。难度进入任务快照、manifest 和结果契约，每类只注入当前档位的专项规则；主题位于不可信源数据而非规则文件，不自动批量生成题目。难度改变认知复杂度而非题量、篇幅或时长，不能静默升降档。
+
+`gk-daily-practice` 与 `/gk-coach:daily` 每次只推进一个小活动，等待真实作答后反馈。结束时 `result.md` 必须包含练习类型、已完成活动、用户原始作答、反馈与证据、后续建议；新任务的练习类型还记录实际难度，CLI 校验非空章节、类型、难度和契约匹配。缺少难度锚点的旧任务按原契约处理。这些最终文件不能证明完整交互过程或客观难度。任务不自动修改成绩、错题或复习排期。
 
 历史错题分析由 `wrong_analysis.py` 从已交卷的 `attempts` 和 `mock_items` 生成不可变 JSONL 快照，只纳入明确判错的题目，同时保留后续作答用于识别纠错和重复错误。每次最多 50 道题、200 次错误，需明确确认转发。结果契约要求必要章节并覆盖所有错误 `attempt_id`；Web 只能读取已完成结果，不能通过 HTTP 领取或完成任务。私人快照不进入公开知识包。隐藏状态通过独立 Web 可见性接口切换，列表和分析任务默认都排除隐藏题及含隐藏题的材料组，隐藏数量按当前筛选范围统计；只有显式 `include_hidden=true` 才纳入，Web 在创建前显示所选隐藏题数量，不把隐藏当作删除。
 

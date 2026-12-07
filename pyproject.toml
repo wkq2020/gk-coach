@@ -1,6 +1,6 @@
 [project]
 name = "gk-coach"
-version = "0.23.0"
+version = "0.24.0"
 description = "Local-first Kimi Code plugin for Chinese civil-service exam study"
 requires-python = ">=3.11"
 dependencies = []
@@ -10,5 +10,5 @@ dev = ["mcp==1.27.0"]
 documents = ["PyMuPDF==1.27.2.2"]
 
 [tool.gk-coach]
-plugin-version = "0.23.0"
+plugin-version = "0.24.0"
 knowledge-pack-format = "1.0"

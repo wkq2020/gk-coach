@@ -72,12 +72,21 @@
           <label class="daily-option"><input type="radio" name="daily-type" value="shenlun_expression"><span><strong>申论概括与规范表达</strong><small>50～100 字概括，依据材料修改口语化表达</small></span></label>
           <label class="daily-option"><input type="radio" name="daily-type" value="policy_language"><span><strong>时政理解与政策语言</strong><small>事实、背景、关键词分开，保留来源和日期</small></span></label>
         </div>
+        <div class="difficulty-setting">
+          <div class="difficulty-heading"><strong>目标难度</strong><span id="daily-difficulty-hint"></span></div>
+          <div class="difficulty-options" role="group" aria-label="今日学习目标难度" aria-describedby="daily-difficulty-note daily-difficulty-hint">
+            <button type="button" class="difficulty-choice" data-daily-difficulty="easy" aria-pressed="false">基础</button>
+            <button type="button" class="difficulty-choice" data-daily-difficulty="medium" aria-pressed="true">适中</button>
+            <button type="button" class="difficulty-choice" data-daily-difficulty="hard" aria-pressed="false">困难</button>
+          </div>
+          <p id="daily-difficulty-note">难度改变思考与互动方式，不增加题量或时长，也不代表统计标定结果。</p>
+        </div>
         <div class="daily-settings">
           <label>本次时长<select id="daily-minutes"><option value="5">约 5 分钟</option><option value="10" selected>约 10 分钟</option><option value="15">约 15 分钟</option></select></label>
           <label>练习主题（可选）<input id="daily-topic" maxlength="200" placeholder="例如：易混成语、增长率、工程问题"></label>
           <button id="create-daily-task" class="primary-button" type="submit">确认并开始练习</button>
         </div>
-        <p class="form-hint">确认后仅将所选能力、时长和主题交给当前 Kimi 会话；后续资料由你在对话中决定是否提供。</p>
+        <p class="form-hint">确认后仅将所选能力、难度、时长和主题交给当前 Kimi 会话；后续资料由你在对话中决定是否提供。</p>
       </form>
       <div id="daily-task-status" class="panel daily-task-status hidden"></div>
       <article id="daily-result" class="panel daily-result hidden"><div class="panel-heading"><div><p class="eyebrow">PRACTICE RESULT</p><h3>练习记录与后续建议</h3></div><span class="panel-tag">保留真实作答</span></div><pre id="daily-result-content"></pre></article>
@@ -149,6 +158,15 @@
         <div class="generation-modes" role="group" aria-label="出题模式">
           <label class="generation-mode"><input type="radio" name="generation-mode" value="data_analysis" checked><span><strong>资料分析题</strong><small>统计数字、表格、指标与比较关系，保留材料、单位和计算过程</small></span></label>
           <label class="generation-mode"><input type="radio" name="generation-mode" value="knowledge"><span><strong>知识考点题</strong><small>历史、文学、传统文化、基础地理及物理化学生物等原理资料</small></span></label>
+        </div>
+        <div class="difficulty-setting">
+          <div class="difficulty-heading"><strong>目标难度</strong><span id="generation-difficulty-hint"></span></div>
+          <div class="difficulty-options" role="group" aria-label="AI 出题目标难度" aria-describedby="generation-difficulty-note generation-difficulty-hint">
+            <button type="button" class="difficulty-choice" data-generation-difficulty="easy" aria-pressed="false">基础</button>
+            <button type="button" class="difficulty-choice" data-generation-difficulty="medium" aria-pressed="true">适中</button>
+            <button type="button" class="difficulty-choice" data-generation-difficulty="hard" aria-pressed="false">困难</button>
+          </div>
+          <p id="generation-difficulty-note">难度是 AI 设计目标，不代表真实考试难度或统计标定结果。</p>
         </div>
         <div class="generation-fields">
           <label>任务名称（可选）<input id="generation-title" maxlength="100" placeholder="例如：增长率专项练习"></label>

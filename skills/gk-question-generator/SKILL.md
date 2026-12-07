@@ -11,7 +11,7 @@ whenToUse: 当 Web“AI 出题”或 create_question_generation_task 生成 ques
 
 ## 工作流程
 
-1. 阅读 `manifest.json`、`TASK.md`、`rules.md`、`result-contract.json` 和 `chunks/`，确认 `generation_mode`、学科、目标题量、考试分类和来源哈希。不要把 `evidence.example.json` 当成结果。
+1. 阅读 `manifest.json`、`TASK.md`、`rules.md`、`result-contract.json` 和 `chunks/`，确认 `generation_mode`、学科、目标题量、目标难度、考试分类和来源哈希。不要把 `evidence.example.json` 当成结果。
 2. 运行：
 
    ```bash
@@ -19,14 +19,15 @@ whenToUse: 当 Web“AI 出题”或 create_question_generation_task 生成 ques
    ```
 
    如果任务已被领取，先向用户说明，不重复处理。
-3. 只根据任务资料生成题目。即使知道资料外事实，也不得用来补答案、扩展情境或制造干扰项。资料不足时选择 `insufficient`，不得硬凑。
+3. 只根据任务资料生成题目，按 `rules.md` 的基础、适中或困难专项规则控制推理与计算层级。即使知道资料外事实，也不得用来补答案、扩展情境、制造干扰项或提高难度。资料不足以支持所选题量或目标难度时选择 `insufficient`，建议补充资料、减少题量或降低难度，不得硬凑或静默降级。
 4. 按模式处理：
    - `data_analysis`：设计资料分析题。每题完整保留答题所需材料、时间、单位和统计口径，填写相同材料组的 `material_id`。增长量、增长率、比重、平均数等必须能从资料直接取得或计算，解析写出列式、代入值和结果。
    - `knowledge`：先提取资料明确考点，再考概念、人物作品、时代事件、文化含义、地理关系或基础科学原理。不得补充作者、朝代、年代、地点、公式、物质性质或资料外因果结论。情境只能是资料原理的直接等价应用。
 5. 每题必须是中文四选一单选题，A–D 只有一个最佳答案。所有题目 `真实性: simulated`，所有答案 `答案性质: ai`。不得标为真题、官方或机构答案，不生成图片或额外答案版本。
 6. 同时写 `completed.md` 和 `evidence.json`：
    - `completed.md` 使用 `rules.md` 指定的字段和非 UUID 外部编号 q1、q2……。
-   - `evidence.json` 的 `questions` 与题目一一对应，每项含 `external_id`、`test_point`、`source_lines`、`quotes`、`answer_rationale`。
+   - `evidence.json` 的 `questions` 与题目一一对应，每项含 `external_id`、`test_point`、`difficulty`、`difficulty_basis`、`source_lines`、`quotes`、`answer_rationale`。
+   - `difficulty` 必须与任务一致，`difficulty_basis` 具体说明达到目标难度的推理或计算层级。该说明用于人工复核，不是客观难度证明。
    - `quotes` 必须是资料逐字原文，允许多段和跨行，不能改写后冒充引文。资料分析题的理由必须能复核计算。
 7. 若资料不足，`completed.md` 写明原因，`evidence.json` 使用 `status: insufficient`，并提供 `reason`、`missing_information` 和可执行的 `suggestions`。不得同时生成可导入题目。
 8. 运行：

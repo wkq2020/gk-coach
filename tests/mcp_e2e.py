@@ -61,14 +61,16 @@ async def first_process(data_dir, export_dir, backup_path):
             assert (await call(session, "finish_mock", {"mock_id": favorite_mock["mock_id"]}))["score"] == 100
             generation = await call(session, "create_question_generation_task", {
                 "content": "2023年某指标为100。\n2024年该指标为120。", "mode": "data_analysis",
-                "question_count": 1, "source_name": "MCP 原创统计资料", "usage_note": "原创协议验收", "confirmed": True,
+                "question_count": 1, "difficulty": "hard", "source_name": "MCP 原创统计资料", "usage_note": "原创协议验收", "confirmed": True,
             })
             assert generation["kind"] == "question_generation"
             assert generation["generation_mode"] == "data_analysis"
+            assert generation["difficulty"] == "hard"
             assert generation["backend_model_api_calls"] == 0
-            daily = await call(session, "create_daily_practice_task", {"practice_type": "main_idea", "minutes": 10, "topic": "主旨概括", "confirmed": True})
+            daily = await call(session, "create_daily_practice_task", {"practice_type": "main_idea", "minutes": 10, "difficulty": "hard", "topic": "主旨概括", "confirmed": True})
             assert daily["kind"] == "daily_practice"
             assert daily["practice_type"] == "main_idea"
+            assert daily["difficulty"] == "hard"
             assert daily["interaction_mode"] == "one_activity_then_wait"
             report = await call(session, "get_weakness_report", {"create_plan": False})
             assert report["top_weaknesses"] == []

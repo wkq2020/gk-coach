@@ -1,6 +1,6 @@
 {
   "name": "gk-coach",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "description": "本地优先、来源可追溯的公考学习、模考、诊断、复习与知识包工具",
   "keywords": ["公考", "行测", "学习", "MCP", "SQLite"],
   "license": "Apache-2.0",

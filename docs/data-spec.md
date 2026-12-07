@@ -130,6 +130,8 @@ AI 转换任务在创建时统一解码 Base64 并复制图片，`source-assets.
 
 `create_question_generation_task` 接收用户明确粘贴并确认转发的文本，每次 1–10 题、最多 200000 字符。`generation_mode=data_analysis` 生成带完整材料的资料分析题；`generation_mode=knowledge` 按历史、文学、传统文化、基础地理及基础科学资料考点出题。目标考试只是练习分类，不是题目来源。
 
+可选 `difficulty=easy|medium|hard`，默认 `medium`，分别对应基础、适中、困难。该值写入任务 manifest 与结果契约，并生成分模式难度规则；它只表示 AI 设计目标，不是统计标定结果，当前不写入题库；今日学习另有分类型交互难度规则。资料分析按计算和指标关系分层，知识考点按概念理解和条件综合分层。资料不足时建议补充资料、减少题量或降低难度，不得静默降级。
+
 模型必须同时生成 `completed.md` 与 `evidence.json`。每题恰好 A–D 四个选项、一个最佳答案，固定 `origin=simulated` 和 `answer_type=ai`。资料分析题必须有 `material` 和 `material_id`，使用 `xingce.data`；知识考点题使用 `xingce.common`。文本任务不允许新增图片或外部资源。
 
 `evidence.json` 在成功时为：
@@ -140,6 +142,8 @@ AI 转换任务在创建时统一解码 Base64 并复制图片，`source-assets.
   "questions": [{
     "external_id": "q1",
     "test_point": "资料明确支持的考点",
+    "difficulty": "medium",
+    "difficulty_basis": "达到目标难度所依据的推理或计算层级",
     "source_lines": [1, 2],
     "quotes": ["资料中的逐字引文"],
     "answer_rationale": "答案唯一正确的理由；计算题写出复核过程"
@@ -147,17 +151,17 @@ AI 转换任务在创建时统一解码 Base64 并复制图片，`source-assets.
 }
 ```
 
-每题编号必须与 `completed.md` 一致，引文必须逐字存在于任务资料，行号必须有效。CLI 同时校验题量、选项、答案键、目标分类、AI 标识、知识分类和重复题干。资料不足时使用 `status=insufficient`，提供 `reason`、`missing_information` 和 `suggestions`，不得同时生成可导入题目。
+每题编号必须与 `completed.md` 一致，引文必须逐字存在于任务资料，行号必须有效。新任务的每题 `difficulty` 必须与任务一致，`difficulty_basis` 必须具体说明推理或计算层级；缺少难度锚点的旧任务仍按原契约校验。CLI 同时校验题量、选项、答案键、目标分类、AI 标识、知识分类和重复题干。资料不足时使用 `status=insufficient`，提供 `reason`、`missing_information` 和 `suggestions`，不得同时生成可导入题目。
 
-契约通过不代表事实、计算或答案唯一性已人工核实。结果必须再次经过常规导入预览和用户确认；来源使用 `pasted://question-generation/<资料 SHA-256>`，粘贴资料不进入公开知识包。专用工作流为 `gk-question-generator` 和 `/gk-coach:generate`。
+难度字段只用于一致性校验和人工复核，程序不能据此证明客观难度。契约通过不代表事实、计算或答案唯一性已人工核实。结果必须再次经过常规导入预览和用户确认；来源使用 `pasted://question-generation/<资料 SHA-256>`，粘贴资料不进入公开知识包。专用工作流为 `gk-question-generator` 和 `/gk-coach:generate`。
 
 ## 今日碎片化交互练习
 
-`create_daily_practice_task` 接收 `practice_type`、`minutes=5/10/15`、可选 `topic` 和 `confirmed=true`，创建 `daily_practice` 任务。八类值为 `vocabulary`、`main_idea`、`common_knowledge`、`data_speed`、`logic_rules`、`quantity_model`、`shenlun_expression`、`policy_language`。
+`create_daily_practice_task` 接收 `practice_type`、`minutes=5/10/15`、可选 `difficulty=easy|medium|hard`、`topic` 和 `confirmed=true`，默认难度为 `medium`，创建 `daily_practice` 任务。八类值为 `vocabulary`、`main_idea`、`common_knowledge`、`data_speed`、`logic_rules`、`quantity_model`、`shenlun_expression`、`policy_language`。
 
-任务源只包含用户选择的能力、时长和主题，不是正式学习资料，也不自动批量出题。专用 `gk-daily-practice` Skill 首次只给一个小活动，必须等待用户真实作答后反馈，未回答不得代答或继续。目标时长只是预算，达到预算或用户停止时可结束。
+任务源只包含用户选择的能力、难度、时长和主题，不是正式学习资料，也不自动批量出题。难度同时写入 manifest 与结果契约，每类只把当前档位的专项规则写入 `rules.md`。三档改变认知复杂度，不增加题量、材料长度或时长，不静默升降档。专用 `gk-daily-practice` Skill 首次只给一个小活动，必须等待用户真实作答后反馈，未回答不得代答或继续。目标时长只是预算，达到预算或用户停止时可结束。
 
-结束结果 `result.md` 必须包含五个非空二级标题：`练习类型`、`已完成活动`、`用户原始作答`、`反馈与证据`、`后续建议`。CLI 检查章节与非空内容；没有作答的部分写未完成，不虚构练习记录。模型原创练习属于模拟内容，不自动修改成绩、错题或复习排期。
+结束结果 `result.md` 必须包含五个非空二级标题：`练习类型`、`已完成活动`、`用户原始作答`、`反馈与证据`、`后续建议`。新任务的“练习类型”首行以 `能力名称 / 实际难度（difficulty）` 开头，如 `词语与成语辨析 / 适中（medium）`，随后可附主题或时长，但不得出现其他结构化难度标记或难度键；CLI 核对任务与结果契约的难度。普通词汇不构成语义校验，程序不能判断自然语言声明是否真实。缺少难度锚点的旧任务按原契约完成。没有作答的部分写未完成，不虚构练习记录。模型原创练习属于模拟内容，不自动修改成绩、错题或复习排期。难度字段不证明真实交互过程或客观难度。
 
 图形题需要实际图片，时政需要合法来源和日期；证据不足时明确降级。MCP 工具总数 42 个，数据库为 schema v7。
 

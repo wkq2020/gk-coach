@@ -238,6 +238,7 @@ TOOLS = [
             "mode": {"type": "string", "enum": ["data_analysis", "knowledge"]},
             "subject": {"type": "string", "enum": ["auto", "history", "literature", "traditional_culture", "geography", "physics", "chemistry", "biology", "general_science"]},
             "question_count": {"type": "integer", "minimum": 1, "maximum": 10, "default": 5},
+            "difficulty": {"type": "string", "enum": ["easy", "medium", "hard"], "default": "medium", "description": "AI 目标设计难度：基础、适中或困难；不是统计标定难度"},
             "exam_type": {"type": "string", "enum": ["national", "provincial", "xuanxiao", "linxuan", "public_institution", "other"], "default": "national"},
             "exam_name": {"type": "string"}, "title": {"type": "string", "maxLength": 100},
             "source_name": {"type": "string"}, "usage_note": {"type": "string"},
@@ -251,6 +252,7 @@ TOOLS = [
         {
             "practice_type": {"type": "string", "enum": ["vocabulary", "main_idea", "common_knowledge", "data_speed", "logic_rules", "quantity_model", "shenlun_expression", "policy_language"]},
             "minutes": {"type": "integer", "enum": [5, 10, 15], "default": 10},
+            "difficulty": {"type": "string", "enum": ["easy", "medium", "hard"], "default": "medium", "description": "八类练习的 AI 目标交互难度；不是统计标定结果"},
             "topic": {"type": "string", "maxLength": 200},
             "confirmed": {"type": "boolean"},
         },

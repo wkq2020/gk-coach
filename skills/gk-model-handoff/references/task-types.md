@@ -54,7 +54,7 @@
 
 ## AI 资料出题
 
-`question_generation` 转入 `gk-question-generator`。`generation_mode=data_analysis` 要求完整材料、单位、口径和可复核计算；`generation_mode=knowledge` 只能按资料明确考点出题，不能使用资料外历史、文学、地理或科学事实。
+`question_generation` 转入 `gk-question-generator`。`generation_mode=data_analysis` 要求完整材料、单位、口径和可复核计算；`generation_mode=knowledge` 只能按资料明确考点出题，不能使用资料外历史、文学、地理或科学事实。新任务按 `easy|medium|hard` 目标难度生成并在证据中记录难度及依据，资料不足时不得静默降级；没有难度锚点的旧任务保持原契约。
 
 - 每题恰好 A–D 四个选项、一个最佳答案，固定 `simulated` 和 `ai`。
 - `evidence.json` 逐题记录 `external_id`、`test_point`、`source_lines`、`quotes`、`answer_rationale`，引文必须逐字来自资料。
@@ -63,7 +63,7 @@
 
 ## 今日碎片化交互练习
 
-`daily_practice` 转入 `gk-daily-practice`。八类能力共用“一次一个小活动—等待作答—证据化反馈”的闭环，但词语、主旨、常识、速算、逻辑、数量、申论和时政分别使用对应练习规则。
+`daily_practice` 转入 `gk-daily-practice`。八类能力共用“一次一个小活动—等待作答—证据化反馈”的闭环，但词语、主旨、常识、速算、逻辑、数量、申论和时政分别使用对应练习规则。每类另有 easy/medium/hard 当前档专项规则，难度不得只体现为题量、材料长度、繁算或时长；结果记录实际执行难度，旧任务无难度锚点时保持原契约。
 
 - 首次不得输出整套题、完整讲义或参考答案，用户未回答时不得代答或继续。
 - 目标时长只是预算，达到预算或用户想停止时即可结束，不强行凑数量。
