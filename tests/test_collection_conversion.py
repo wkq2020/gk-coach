@@ -33,7 +33,7 @@ def set_outcomes(task, outcomes):
 class CollectionConversionTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
-        self.root = Path(self.temporary.name)
+        self.root = Path(self.temporary.name).resolve()
         self.service = Service(self.root / "data")
         self.bank = self.root / "bank"
         self.bank.mkdir()

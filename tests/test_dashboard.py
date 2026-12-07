@@ -439,8 +439,11 @@ B. 乙
         try:
             status, _, _ = self.request("/api/mocks", "POST", raw=b" " * (1024 * 1024 + 1))
             self.assertEqual(status, 400)
-        except ConnectionAbortedError:
+        except (ConnectionAbortedError, ConnectionResetError):
             pass
+        except urllib.error.URLError as error:
+            if not isinstance(error.reason, (BrokenPipeError, ConnectionAbortedError, ConnectionResetError)):
+                raise
         status, _, _ = self.request("/api/not-found")
         self.assertEqual(status, 404)
 
