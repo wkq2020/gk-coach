@@ -53,9 +53,9 @@ class DailyActivityHistoryTests(unittest.TestCase):
             env["PYTHONUTF8"] = "1"
             process = subprocess.run(
                 [sys.executable, str(ROOT / "scripts" / "model_handoff.py"), "complete", "--task-dir", task["task_dir"]],
-                capture_output=True, text=True, env=env,
+                capture_output=True, text=True, encoding="utf-8", env=env,
             )
-            self.assertEqual(process.returncode, 0, process.stdout + process.stderr)
+            self.assertEqual(process.returncode, 0, (process.stdout or "") + (process.stderr or ""))
             completed = json.loads(process.stdout)
             self.assertEqual(completed["activity_count"], 2)
             self.assertTrue(completed["activity_indexed"])
