@@ -20,3 +20,4 @@
 - 原创练习属于模拟内容，不冒充真题、官方答案或最新事实。
 - 达到时间预算或用户想停止时即可结束，不能为了凑数量强行继续。
 - `result.md` 必须保留用户原始作答；没有作答的环节写未完成，不得编造。
+- 含活动历史版本的新任务同时写 `activities.json`：逐项记录实际活动的 `activity_id`、`label`、`prompt`、`focus`、`source_ref`、`source_date`，不写原始作答。近期活动仅用于避免直接重复，用户明确复习时允许重复；查询历史使用 `list_daily_practice_history`，不凭记忆编造。

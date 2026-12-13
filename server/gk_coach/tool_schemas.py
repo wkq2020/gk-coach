@@ -259,6 +259,19 @@ TOOLS = [
         ["practice_type", "confirmed"],
     ),
     tool(
+        "list_daily_practice_history",
+        "查询今日学习的结构化活动历史，支持能力、难度、关键词和近 N 天筛选；只含活动索引，不含原始作答。",
+        {
+            "practice_type": {"type": "string", "enum": ["vocabulary", "main_idea", "common_knowledge", "data_speed", "logic_rules", "quantity_model", "shenlun_expression", "policy_language"]},
+            "difficulty": {"type": "string", "enum": ["easy", "medium", "hard"]},
+            "query": {"type": "string", "maxLength": 200},
+            "days": {"type": "integer", "minimum": 0, "maximum": 3650, "default": 0, "description": "0 表示全部历史"},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
+            "offset": {"type": "integer", "minimum": 0, "default": 0},
+        },
+        read_only=True,
+    ),
+    tool(
         "complete_study_task",
         "完成或重新打开一项学习任务。",
         {"task_id": {"type": "string"}, "done": {"type": "boolean", "default": True}},

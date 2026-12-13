@@ -89,6 +89,10 @@
         <p class="form-hint">确认后仅将所选能力、难度、时长和主题交给当前 Kimi 会话；后续资料由你在对话中决定是否提供。</p>
       </form>
       <div id="daily-task-status" class="panel daily-task-status hidden"></div>
+      <article class="panel daily-history" aria-labelledby="daily-history-title">
+        <div class="panel-heading"><div><p class="eyebrow">ACTIVITY HISTORY</p><h3 id="daily-history-title">近期活动索引</h3></div><span id="daily-history-count" class="panel-tag">按当前类型与难度</span></div>
+        <div id="daily-history-content" class="daily-history-content loading-block" aria-live="polite">正在读取活动索引…</div>
+      </article>
       <article id="daily-result" class="panel daily-result hidden"><div class="panel-heading"><div><p class="eyebrow">PRACTICE RESULT</p><h3>练习记录与后续建议</h3></div><span class="panel-tag">保留真实作答</span></div><pre id="daily-result-content"></pre></article>
     </section>
 

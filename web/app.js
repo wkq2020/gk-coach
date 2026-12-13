@@ -38,6 +38,7 @@ const state = {
   mockExamNameRequest: 0,
   generationTask: null,
   dailyTask: null,
+  dailyHistoryRequestSerial: 0,
   wrongQuestions: [],
   wrongQuestionsRequestSerial: 0,
   wrongHiddenTotal: 0,
@@ -1383,6 +1384,33 @@ function jumpToQuestionPage(event) {
   loadQuestions();
 }
 
+async function loadDailyHistory() {
+  const serial = ++state.dailyHistoryRequestSerial;
+  const container = $("#daily-history-content");
+  const practiceType = document.querySelector('input[name="daily-type"]:checked').value;
+  const difficulty = document.querySelector('button[data-daily-difficulty][aria-pressed="true"]').dataset.dailyDifficulty;
+  const parameters = new URLSearchParams({ practice_type: practiceType, difficulty, limit: "10" });
+  try {
+    const response = await api(`/api/daily-practice-history?${parameters.toString()}`);
+    if (serial !== state.dailyHistoryRequestSerial) return;
+    $("#daily-history-count").textContent = `${response.total} 条记录`;
+    if (!response.activities.length) {
+      container.innerHTML = '<p class="muted-copy">当前类型与难度暂无活动记录，完成任务后会自动建立索引。</p>';
+      return;
+    }
+    container.innerHTML = response.activities.map((item) => `<div class="daily-history-item"><strong>${escapeHtml(item.label)}</strong><span class="daily-history-meta">${escapeHtml(item.difficulty_name)} · ${escapeHtml(String(item.completed_at).slice(0, 10))}</span>${item.focus ? `<p>训练重点：${escapeHtml(item.focus)}</p>` : ""}${item.summary ? `<p>${escapeHtml(item.summary)}</p>` : ""}</div>`).join("");
+  } catch (error) {
+    if (serial !== state.dailyHistoryRequestSerial) return;
+    $("#daily-history-count").textContent = "读取失败";
+    container.innerHTML = `<p class="error-text">${escapeHtml(error.message)}</p>`;
+  }
+}
+
+function handleDailySelectionChange() {
+  updateDailyDifficultyHint();
+  loadDailyHistory();
+}
+
 function updateDailyDifficultyHint() {
   const practiceType = document.querySelector('input[name="daily-type"]:checked').value;
   const difficulty = document.querySelector('button[data-daily-difficulty][aria-pressed="true"]').dataset.dailyDifficulty;
@@ -1429,7 +1457,12 @@ function renderDailyTask(task) {
   container.classList.remove("hidden");
   const statusName = ({ pending: "等待 Kimi 开始", in_progress: "交互练习进行中", completed: "练习记录已校验", invalidated: "结果已变化，需重新校验" })[task.status] || task.status;
   const difficultyName = DIFFICULTY_NAMES[task.difficulty] || "未设置";
-  container.innerHTML = `<div class="panel-heading"><div><p class="eyebrow">DAILY PRACTICE TASK</p><h3>${escapeHtml(statusName)}</h3></div><span class="panel-tag">${escapeHtml(task.practice_name)} · ${difficultyName} · 约 ${escapeHtml(task.minutes)} 分钟</span></div><div class="daily-handoff"><p>任务目录：${escapeHtml(task.task_dir)}</p><p>在 Kimi Code 中发送以下命令，或调用 <strong>gk-daily-practice</strong> Skill 并传入任务目录：</p>${renderCommandCopy(`/gk-coach:daily ${task.task_dir}`)}<p>Kimi 一次只给一个小活动，并等待你的回答。不会自动批量出题或直接修改学习记录。</p>${taskIntegrityNotice(task)}<div class="daily-task-actions"><button id="refresh-daily-task" class="secondary-button" type="button">刷新任务状态</button>${task.status === "completed" && task.can_use_result === true ? '<button id="view-daily-result" class="primary-button" type="button">查看练习记录</button>' : ""}</div></div>`;
+  const historyNote = task.activity_indexed
+    ? `已建立 ${escapeHtml(task.activity_count)} 条活动索引，可在下方查看。`
+    : Number.isInteger(task.recent_activity_count)
+      ? (task.recent_activity_count ? `创建时参考了 ${escapeHtml(task.recent_activity_count)} 条近期活动，优先避免直接重复。` : "当前类型与难度暂无近期活动记录。")
+      : "旧任务未提供近期避重清单。";
+  container.innerHTML = `<div class="panel-heading"><div><p class="eyebrow">DAILY PRACTICE TASK</p><h3>${escapeHtml(statusName)}</h3></div><span class="panel-tag">${escapeHtml(task.practice_name)} · ${difficultyName} · 约 ${escapeHtml(task.minutes)} 分钟</span></div><div class="daily-handoff"><p>任务目录：${escapeHtml(task.task_dir)}</p><p>在 Kimi Code 中发送以下命令，或调用 <strong>gk-daily-practice</strong> Skill 并传入任务目录：</p>${renderCommandCopy(`/gk-coach:daily ${task.task_dir}`)}<p>Kimi 一次只给一个小活动，并等待你的回答。不会自动批量出题或直接修改成绩与复习排期。</p><p>${historyNote}</p>${taskIntegrityNotice(task)}<div class="daily-task-actions"><button id="refresh-daily-task" class="secondary-button" type="button">刷新任务状态</button>${task.status === "completed" && task.can_use_result === true ? '<button id="view-daily-result" class="primary-button" type="button">查看练习记录</button>' : ""}</div></div>`;
   $("#refresh-daily-task").addEventListener("click", refreshDailyTask);
   if (task.status === "completed" && task.can_use_result === true) $("#view-daily-result").addEventListener("click", viewDailyResult);
 }
@@ -1451,6 +1484,7 @@ async function viewDailyResult() {
     $("#daily-result-content").textContent = result.content;
     $("#daily-result").classList.remove("hidden");
     $("#daily-result").scrollIntoView({ behavior: "smooth", block: "start" });
+    await loadDailyHistory();
   } catch (error) {
     toast(error.message, true);
   }
@@ -2077,8 +2111,11 @@ async function initialize() {
   $("#theme-toggle").addEventListener("click", toggleTheme);
   $$("[data-page]").forEach((button) => button.addEventListener("click", () => showPage(button.dataset.page)));
   $("#daily-form").addEventListener("submit", createDailyPracticeTask);
-  $$("input[name='daily-type']").forEach((input) => input.addEventListener("change", updateDailyDifficultyHint));
-  $$("button[data-daily-difficulty]").forEach((button) => button.addEventListener("click", () => selectDailyDifficulty(button.dataset.dailyDifficulty)));
+  $$("input[name='daily-type']").forEach((input) => input.addEventListener("change", handleDailySelectionChange));
+  $$("button[data-daily-difficulty]").forEach((button) => button.addEventListener("click", () => {
+    selectDailyDifficulty(button.dataset.dailyDifficulty);
+    loadDailyHistory();
+  }));
   $("#generation-form").addEventListener("submit", createGenerationTask);
   $$("input[name='generation-mode']").forEach((input) => input.addEventListener("change", updateGenerationMode));
   $$("button[data-generation-difficulty]").forEach((button) => button.addEventListener("click", () => selectGenerationDifficulty(button.dataset.generationDifficulty)));
@@ -2193,7 +2230,7 @@ async function initialize() {
   updateGenerationMode();
   updateGenerationCharacterCount();
   try {
-    await Promise.all([loadDashboard(), loadTaxonomy(), refreshFavoriteCount()]);
+    await Promise.all([loadDashboard(), loadTaxonomy(), refreshFavoriteCount(), loadDailyHistory()]);
     await restoreMock();
   } catch (error) {
     showFatal(error.message);

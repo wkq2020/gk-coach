@@ -71,7 +71,10 @@ async def first_process(data_dir, export_dir, backup_path):
             assert daily["kind"] == "daily_practice"
             assert daily["practice_type"] == "main_idea"
             assert daily["difficulty"] == "hard"
+            assert daily["recent_activity_count"] == 0
             assert daily["interaction_mode"] == "one_activity_then_wait"
+            history = await call(session, "list_daily_practice_history", {"practice_type": "main_idea"})
+            assert history["total"] == 0 and history["raw_answers_included"] is False
             report = await call(session, "get_weakness_report", {"create_plan": False})
             assert report["top_weaknesses"] == []
             assert report["knowledge_points"][0]["classification"] == "insufficient"

@@ -73,7 +73,7 @@ class ExamTypeTests(unittest.TestCase):
             self.assertEqual(service.search_questions({})["questions"][0]["exam_name"], "国考")
             with service.db.read() as migrated:
                 self.assertEqual(migrated.execute("PRAGMA foreign_key_check").fetchall(), [])
-                self.assertEqual(migrated.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0], 7)
+                self.assertEqual(migrated.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0], 8)
                 self.assertIsNone(migrated.execute("SELECT archived_at FROM questions WHERE id = 'q1'").fetchone()[0])
 
             other = question(2, exam_type="other", exam_name="军队文职", syllabus_version="2026")

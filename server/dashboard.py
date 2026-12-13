@@ -199,6 +199,17 @@ class DashboardHandler(BaseHTTPRequestHandler):
             profile = self.server.service.get_profile({})
             self.send_json({"ok": True, "progress": progress, "diagnosis": report, "due": due, "profile": profile["profile"], "date": date.today().isoformat()})
             return
+        if path == "/api/daily-practice-history":
+            arguments = {
+                "limit": int(self.query("limit", "20")), "offset": int(self.query("offset", "0")),
+                "days": int(self.query("days", "0")),
+            }
+            for key in ("practice_type", "difficulty", "query"):
+                value = self.query(key)
+                if value is not None:
+                    arguments[key] = value
+            self.send_json(self.server.service.list_daily_practice_history(arguments))
+            return
         if path == "/api/model-tasks":
             self.send_json(self.server.service.list_model_tasks({"limit": int(self.query("limit", "50"))}))
             return

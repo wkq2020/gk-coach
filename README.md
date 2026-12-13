@@ -54,6 +54,8 @@
 
 Kimi 一次只给一个小活动，等待你的真实回答后再反馈，不自动批量出题，也不直接修改模考成绩、错题或复习排期。难度是 AI 交互设计目标，不是统计标定结果；任务记录会保留实际执行难度。
 
+完成任务时，`activities.json` 会登记实际活动的短标签、题干或材料、训练重点和内容哈希，不包含原始作答。活动索引用作跨天、跨任务的近期避重参考，并显示在页面“近期活动索引”中；也可通过 `list_daily_practice_history` 按类型、难度、关键词和日期查询。默认只附带同类型、同难度最近 20 个去重活动，明确复习仍允许重复；该机制避免直接重复，不保证近似题永不出现。
+
 ### 3. 学习概览：用证据安排下一步
 
 ![学习概览：成绩、正确率、用时、待办和薄弱点证据](docs/screenshots/dashboard.png)
@@ -288,7 +290,7 @@ python ~/.kimi-code/plugins/managed/gk-coach/server/dashboard.py --open
 | macOS | `~/Library/Application Support/gk-coach/learning.db` |
 | Linux | `${XDG_DATA_HOME:-~/.local/share}/gk-coach/learning.db` |
 
-可通过 `GK_COACH_DATA_DIR` 或启动参数 `--data-dir` 使用隔离数据目录。当前数据库为 schema v7，现有数据库会自动迁移；私人备份恢复仍要求备份与当前 schema 版本一致。
+可通过 `GK_COACH_DATA_DIR` 或启动参数 `--data-dir` 使用隔离数据目录。当前数据库为 schema v8，现有数据库会自动迁移；私人备份恢复仍要求备份与当前 schema 版本一致。
 
 ### 隐私边界
 
@@ -321,7 +323,7 @@ python ~/.kimi-code/plugins/managed/gk-coach/server/dashboard.py --open
 python -m unittest discover -s tests -v
 node --check web/app.js
 node --check web/theme.js
-node --test tests/web_copy_test.js tests/web_theme_test.js tests/web_batch_conversion_test.js tests/web_generation_difficulty_test.js tests/web_daily_difficulty_test.js
+node --test tests/web_copy_test.js tests/web_theme_test.js tests/web_batch_conversion_test.js tests/web_generation_difficulty_test.js tests/web_daily_difficulty_test.js tests/web_daily_history_test.js
 python scripts/validate_pack.py examples/public-pack
 python scripts/build_plugin.py
 ```
@@ -334,7 +336,7 @@ python tests/mcp_sdk_smoke.py
 python tests/mcp_e2e.py
 ```
 
-当前版本为 `0.24.0`，本地验证包括 171 个 Python 测试、35 个 JavaScript 测试、42 个 MCP 工具握手及完整学习链路。仓库提供 Windows/Ubuntu 与 Python 3.11/3.13 的 CI 配置；在线结果以 [GitHub Actions](https://github.com/wkq2020/gk-coach/actions) 为准。
+当前发布版本为 `0.24.0`；本次未发布活动索引改动的本地验证包括 173 个 Python 测试、38 个 JavaScript 测试、43 个 MCP 工具握手及完整学习链路，数据库升级为 schema v8。仓库提供 Windows/Ubuntu 与 Python 3.11/3.13 的 CI 配置；在线结果以 [GitHub Actions](https://github.com/wkq2020/gk-coach/actions) 为准。
 
 构建脚本生成 `dist/gk-coach-0.24.0.zip` 和对应 SHA-256 文件。`dist/`、私人数据库、备份、临时验收资料与模型任务目录不会进入 Git 提交。
 

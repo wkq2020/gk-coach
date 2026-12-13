@@ -7,7 +7,7 @@ from .questions import extract_markdown_assets, question_hash
 from .util import CoachError, json_text, json_value, utc_now
 
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -311,6 +311,24 @@ CREATE TABLE IF NOT EXISTS imported_objects (
     imported_at TEXT NOT NULL,
     PRIMARY KEY(object_type, object_id)
 );
+
+CREATE TABLE IF NOT EXISTS daily_practice_activities (
+    id TEXT PRIMARY KEY,
+    task_id TEXT NOT NULL,
+    activity_id TEXT NOT NULL,
+    practice_type TEXT NOT NULL,
+    difficulty TEXT CHECK (difficulty IN ('easy', 'medium', 'hard')),
+    label TEXT NOT NULL,
+    focus TEXT NOT NULL DEFAULT '',
+    summary TEXT NOT NULL DEFAULT '',
+    content_hash TEXT NOT NULL,
+    source_ref TEXT NOT NULL DEFAULT '',
+    source_date TEXT NOT NULL DEFAULT '',
+    completed_at TEXT NOT NULL,
+    UNIQUE(task_id, activity_id)
+);
+CREATE INDEX IF NOT EXISTS idx_daily_activities_type_time ON daily_practice_activities(practice_type, completed_at DESC);
+CREATE INDEX IF NOT EXISTS idx_daily_activities_hash ON daily_practice_activities(content_hash, completed_at DESC);
 """
 
 
@@ -388,6 +406,27 @@ class Database:
                 );
                 """)
                 connection.execute("INSERT INTO schema_migrations(version, applied_at) VALUES (7, ?)", (utc_now(),))
+            if version < 8:
+                connection.executescript("""
+                CREATE TABLE IF NOT EXISTS daily_practice_activities (
+                    id TEXT PRIMARY KEY,
+                    task_id TEXT NOT NULL,
+                    activity_id TEXT NOT NULL,
+                    practice_type TEXT NOT NULL,
+                    difficulty TEXT CHECK (difficulty IN ('easy', 'medium', 'hard')),
+                    label TEXT NOT NULL,
+                    focus TEXT NOT NULL DEFAULT '',
+                    summary TEXT NOT NULL DEFAULT '',
+                    content_hash TEXT NOT NULL,
+                    source_ref TEXT NOT NULL DEFAULT '',
+                    source_date TEXT NOT NULL DEFAULT '',
+                    completed_at TEXT NOT NULL,
+                    UNIQUE(task_id, activity_id)
+                );
+                CREATE INDEX IF NOT EXISTS idx_daily_activities_type_time ON daily_practice_activities(practice_type, completed_at DESC);
+                CREATE INDEX IF NOT EXISTS idx_daily_activities_hash ON daily_practice_activities(content_hash, completed_at DESC);
+                """)
+                connection.execute("INSERT INTO schema_migrations(version, applied_at) VALUES (8, ?)", (utc_now(),))
             connection.commit()
 
     def _migrate_answer_assets(self, connection):

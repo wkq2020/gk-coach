@@ -38,7 +38,7 @@ class Service(DailyPracticeMixin, QuestionGenerationMixin, FavoriteMixin, TaskMa
     def health(self, arguments):
         with self.db.read() as connection:
             counts = {}
-            for table in ("questions", "knowledge_cards", "mocks", "attempts", "favorite_questions", "reviews", "current_affairs"):
+            for table in ("questions", "knowledge_cards", "mocks", "attempts", "favorite_questions", "reviews", "current_affairs", "daily_practice_activities"):
                 counts[table] = connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
             integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
         return {

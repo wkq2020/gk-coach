@@ -232,7 +232,7 @@ B. 文字选项
         self.assertEqual(mock["items"][0]["reference_answer"]["answer"], ["A"])
         self.assertEqual(len(mock["items"][0]["reference_answer"]["assets"]), 1)
         with migrated.db.read() as connection:
-            self.assertEqual(connection.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0], 7)
+            self.assertEqual(connection.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0], 8)
 
     def test_model_handoff_keeps_images_inside_task_directory(self):
         source = self.bank / "handoff.md"

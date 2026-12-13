@@ -72,4 +72,9 @@ class ModelTaskMixin:
             if evidence_path.is_file():
                 result["evidence"] = json.loads(evidence_path.read_text(encoding="utf-8-sig"))
             result["generation_outcome"] = task.get("generation_outcome")
+        if task["kind"] == "daily_practice" and task.get("activity_indexed"):
+            activities_path = path.parent / "activities.json"
+            if activities_path.is_file() and not activities_path.is_symlink():
+                result["activities"] = json.loads(activities_path.read_text(encoding="utf-8-sig"))["activities"]
+            result["activity_count"] = task.get("activity_count", 0)
         return result

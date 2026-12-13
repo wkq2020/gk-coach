@@ -10,14 +10,14 @@ TABLES = [
     "profile", "taxonomy", "questions", "question_sources", "answers", "question_tags",
     "knowledge_cards", "card_tags", "card_revisions", "card_question_links", "private_notes",
     "reviews", "review_events", "mocks", "mock_items", "attempts", "hidden_wrong_questions", "favorite_questions", "study_tasks",
-    "current_affairs", "affair_versions", "affair_tags", "imported_packages", "imported_objects",
+    "current_affairs", "affair_versions", "affair_tags", "imported_packages", "imported_objects", "daily_practice_activities",
 ]
 
 PRIVATE_TABLES = [
     "questions", "question_sources", "answers", "question_tags", "knowledge_cards", "card_tags",
     "card_revisions", "card_question_links", "private_notes", "reviews", "review_events", "mocks",
     "mock_items", "attempts", "hidden_wrong_questions", "favorite_questions", "study_tasks", "current_affairs", "affair_versions", "affair_tags",
-    "imported_packages", "imported_objects",
+    "imported_packages", "imported_objects", "daily_practice_activities",
 ]
 
 

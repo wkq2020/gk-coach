@@ -6,6 +6,14 @@ from pathlib import Path
 from helpers import Service
 
 
+def write_activities(task, activities=None):
+    entries = activities or [{
+        "activity_id": "a1", "label": "收集 / 搜集", "prompt": "在资料提供的语境中辨析收集与搜集",
+        "focus": "语义侧重", "source_ref": "", "source_date": "",
+    }]
+    Path(task["task_dir"], "activities.json").write_text(json.dumps({"activities": entries}, ensure_ascii=False), encoding="utf-8")
+
+
 class DailyPracticeTests(unittest.TestCase):
     def test_all_eight_types_have_specific_interactive_rules(self):
         expected = {
@@ -50,6 +58,9 @@ class DailyPracticeTests(unittest.TestCase):
                         self.assertIn("不得静默升降难度", rules)
                         contract = json.loads(Path(task["task_dir"], "result-contract.json").read_text(encoding="utf-8"))
                         self.assertEqual(contract["difficulty"], difficulty)
+                        self.assertEqual(contract["activity_history_version"], 1)
+                        self.assertEqual(contract["activities_file"], "activities.json")
+                        self.assertEqual(task["recent_activity_count"], 0)
                         instructions = Path(task["task_dir"], "TASK.md").read_text(encoding="utf-8")
                         self.assertIn("不是自动批量出题任务", instructions)
                         source = Path(task["task_dir"], "chunks", "001.md").read_text(encoding="utf-8")
@@ -96,6 +107,7 @@ class DailyPracticeTests(unittest.TestCase):
 ## 后续建议
 明天再完成两组搭配回忆，不自动写入复习排期。
 """, encoding="utf-8")
+            write_activities(task)
             completed = service.complete_model_task({"task_id": task["id"]})
             self.assertTrue(completed["daily_result_validated"])
             result = service.get_model_task_result({"task_id": task["id"]})
@@ -153,6 +165,7 @@ class DailyPracticeTests(unittest.TestCase):
 ## 后续建议
 隔天不看解析重做本题，不自动排期。
 """, encoding="utf-8")
+            write_activities(quantity)
             quantity_completed = quantity_service.complete_model_task({"task_id": quantity["id"]})
             self.assertTrue(quantity_completed["daily_result_validated"])
 
@@ -175,6 +188,7 @@ class DailyPracticeTests(unittest.TestCase):
 ## 后续建议
 后续再练习一组，不自动修改排期。
 """, encoding="utf-8")
+            write_activities(common)
             common_completed = common_service.complete_model_task({"task_id": common["id"]})
             self.assertTrue(common_completed["daily_result_validated"])
 
@@ -183,10 +197,12 @@ class DailyPracticeTests(unittest.TestCase):
             manifest_path = Path(legacy["task_dir"], "manifest.json")
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             manifest.pop("difficulty")
+            manifest.pop("activity_history_version")
             manifest_path.write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
             contract_path = Path(legacy["task_dir"], "result-contract.json")
             contract = json.loads(contract_path.read_text(encoding="utf-8"))
             contract.pop("difficulty")
+            contract.pop("activity_history_version")
             contract_path.write_text(json.dumps(contract, ensure_ascii=False), encoding="utf-8")
             Path(legacy["result_path"]).write_text("""## 练习类型
 词语与成语辨析

@@ -108,10 +108,11 @@ class FavoriteTests(unittest.TestCase):
         with self.service.db.transaction() as connection:
             connection.execute("DROP TABLE favorite_questions")
             connection.execute("DROP TABLE hidden_wrong_questions")
-            connection.execute("DELETE FROM schema_migrations WHERE version IN (6, 7)")
+            connection.execute("DROP TABLE daily_practice_activities")
+            connection.execute("DELETE FROM schema_migrations WHERE version IN (6, 7, 8)")
             connection.executemany("INSERT INTO schema_migrations(version, applied_at) VALUES (?, ?)", [(version, "test") for version in range(1, 6)])
         reopened = Service(self.root / "data")
-        self.assertEqual(reopened.health({})["schema_version"], 7)
+        self.assertEqual(reopened.health({})["schema_version"], 8)
         self.assertEqual(reopened.search_questions({})["total"], 1)
         result = reopened.set_question_favorite({"question_id": imported["question_ids"][0], "favorite": True})
         self.assertTrue(result["changed"])

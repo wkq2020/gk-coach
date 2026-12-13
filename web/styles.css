@@ -273,6 +273,13 @@ input:hover, select:hover { border-color: var(--field-hover); }
 .daily-handoff pre { padding: 12px; overflow-x: auto; color: var(--accent); border-radius: 9px; background: var(--field); font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .daily-task-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .daily-result pre { max-height: 650px; margin: 0; padding: 0 24px 24px; overflow: auto; color: var(--muted); font: 11px/1.8 inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.daily-history { margin-top: 18px; overflow: hidden; }
+.daily-history-content { padding: 0 24px 20px; }
+.daily-history-item { padding: 13px 0; border-top: 1px solid var(--border); }
+.daily-history-item:first-child { border-top: 0; padding-top: 0; }
+.daily-history-item strong { display: block; margin-bottom: 4px; color: var(--text); font-size: 12px; }
+.daily-history-item p { margin: 4px 0 0; color: var(--muted); font-size: 11px; line-height: 1.65; overflow-wrap: anywhere; }
+.daily-history-meta { color: var(--accent); font-size: 10px; }
 .generation-form { padding: 24px; }
 .generation-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 22px; }
 .generation-mode { display: flex; flex-direction: row; align-items: flex-start; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--field); cursor: pointer; }

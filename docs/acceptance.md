@@ -6,7 +6,7 @@
 python -m unittest discover -s tests -v
 node --check web/app.js
 node --check web/theme.js
-node --test tests/web_copy_test.js tests/web_theme_test.js tests/web_batch_conversion_test.js tests/web_generation_difficulty_test.js tests/web_daily_difficulty_test.js
+node --test tests/web_copy_test.js tests/web_theme_test.js tests/web_batch_conversion_test.js tests/web_generation_difficulty_test.js tests/web_daily_difficulty_test.js tests/web_daily_history_test.js
 python scripts/validate_pack.py examples/public-pack
 python scripts/build_plugin.py
 python tests/mcp_sdk_smoke.py
@@ -14,6 +14,15 @@ python tests/mcp_e2e.py
 ```
 
 真实插件验收使用隔离的 `KIMI_CODE_HOME`，避免修改用户现有插件配置：安装本地目录、执行 `/plugins info gk-coach`，再从构建 ZIP 安装并重载。新会话中通过 MCP 导入、作答、检索验证持久化。
+
+## 未发布 今日学习活动索引与避重验收（2026-12-14，Windows）
+
+- 通过：新任务同时提交 `result.md` 与 `activities.json`，校验活动 ID、短标签、题干/材料、训练重点、来源元数据和文件大小；旧任务无活动锚点时仍按原契约完成，单侧锚点不一致会拒绝。
+- 通过：schema v8 新增私人活动表，CLI 与 Web 完成路径均幂等写入；重复 complete 不重复入库，主动复习可形成多条历史，近期避重按内容哈希去重。活动文件篡改返回 `invalidated` 并阻止结果读取。
+- 通过：真实 CLI 完成两条词语活动后，历史查询和私人备份均包含两条；新任务只引用去重后的短标签与训练重点，不包含原始作答。备份恢复到新数据库后历史保持一致。
+- 通过：真实 Web 从 0 条历史开始，完成任务后显示 2 条活动标签、重点和摘要；再次创建同类型同难度任务，页面显示“创建时参考了 2 条近期活动，优先避免直接重复”。
+- 通过：173 个 Python 测试、38 个 JavaScript 测试、两个 JS 文件语法检查、示例知识包校验、43 个 MCP 工具握手及完整端到端链路。新增历史查询转义、空状态与过期响应测试，CI 命令已包含该测试文件。
+- 限制：当前实现避免直接重复，不做语义级近似题保证；用户明确复习仍允许重复。未构建发布包、未推送本功能、未运行本改动的在线 CI，未修改 `gk-coach-standalone/`。临时 Web 与任务数据已隔离并清理。
 
 ## 0.24.0 今日学习三档难度验收（2026-12-07，Windows）
 

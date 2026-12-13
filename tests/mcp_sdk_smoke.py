@@ -26,15 +26,15 @@ async def main():
             async with ClientSession(reader, writer) as session:
                 await session.initialize()
                 tools = await session.list_tools()
-                assert len(tools.tools) == 42
-                assert {"list_favorite_questions", "set_question_favorite", "create_question_generation_task", "create_daily_practice_task"} <= {tool.name for tool in tools.tools}
+                assert len(tools.tools) == 43
+                assert {"list_favorite_questions", "set_question_favorite", "create_question_generation_task", "create_daily_practice_task", "list_daily_practice_history"} <= {tool.name for tool in tools.tools}
                 rejected = await session.call_tool("list_model_tasks", {})
                 assert rejected.isError
                 result = await session.call_tool("health", {})
                 assert not result.isError
                 payload = result.structuredContent
                 assert payload["ok"] is True
-                assert payload["schema_version"] == 7
+                assert payload["schema_version"] == 8
                 configured = await session.call_tool(
                     "configure_profile",
                     {"exam_type": "national", "target_year": 2027, "daily_minutes": 90},

@@ -69,6 +69,7 @@
 - 目标时长只是预算，达到预算或用户想停止时即可结束，不强行凑数量。
 - 图形题需要真实图片，时政需要合法来源和日期；没有证据时明确降级，不伪造。
 - `result.md` 必须包含“练习类型、已完成活动、用户原始作答、反馈与证据、后续建议”，未完成部分如实记录。
+- 含 `activity_history_version` 的新任务同时写 `activities.json`，逐项登记实际活动 `activity_id`、`label`、`prompt`、`focus`、`source_ref`、`source_date`，不含原始作答；近期活动仅作避重参考，主动复习允许重复，历史查询使用 `list_daily_practice_history`。
 
 ## 历史错题分析
 
