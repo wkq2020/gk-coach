@@ -201,6 +201,17 @@ function answerStatus(value) {
   return ({ ai_only: "AI 参考答案", unverified: "答案未核实", verified: "有来源答案" })[value] || "答案状态见交卷后";
 }
 
+async function loadRuntimeInfo() {
+  try {
+    const health = await api("/api/health");
+    const version = String(health.plugin_version || "").trim();
+    $("#app-version").textContent = version ? `· v${version}` : "";
+    $("#app-version").title = version ? `当前 Web 后端版本 ${version}` : "";
+  } catch {
+    $("#app-version").textContent = "";
+  }
+}
+
 function confidenceName(value) {
   const labels = { 1: "很不确定", 2: "不太确定", 3: "一般", 4: "比较有把握", 5: "很有把握" };
   return labels[Number(value)] ? `${Number(value)} · ${labels[Number(value)]}` : "未记录";
@@ -1472,6 +1483,7 @@ async function refreshDailyTask() {
   try {
     const task = await api(`/api/model-tasks/${state.dailyTask.id}`);
     renderDailyTask(task);
+    if (task.activity_indexed) await loadDailyHistory();
   } catch (error) {
     toast(error.message, true);
   }
@@ -2230,7 +2242,7 @@ async function initialize() {
   updateGenerationMode();
   updateGenerationCharacterCount();
   try {
-    await Promise.all([loadDashboard(), loadTaxonomy(), refreshFavoriteCount(), loadDailyHistory()]);
+    await Promise.all([loadDashboard(), loadTaxonomy(), refreshFavoriteCount(), loadDailyHistory(), loadRuntimeInfo()]);
     await restoreMock();
   } catch (error) {
     showFatal(error.message);

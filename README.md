@@ -221,6 +221,8 @@ DOC 转换依赖本机 LibreOffice 或 Windows Microsoft Word；PDF 使用可选
 
 安装或修改插件后，需要 `/reload` 或新建会话才能应用。插件按当前用户安装，并复制到用户级插件目录；修改原下载目录不会自动更新安装副本。
 
+升级本地目录安装时，对包含新版 `kimi.plugin.json` 的目录再次执行 `/plugins install <目录>`，然后 `/reload`；只执行 `/reload` 不会把源码变更复制到托管插件。更新后停止旧 Web 进程，再启动已安装副本，避免 Web 与 Kimi 使用不同版本。页面底部以小字显示 `v版本号`，取自当前 Web 后端的 `/api/health`；插件本身的安装版本以 `/plugins info gk-coach` 为准。
+
 ### 方法二：使用 Release 离线包
 
 1. 打开 [Releases](https://github.com/wkq2020/gk-coach/releases)，下载所需版本的 `gk-coach-版本号.zip` 和对应 `.sha256`。
@@ -237,13 +239,7 @@ DOC 转换依赖本机 LibreOffice 或 Windows Microsoft Word；PDF 使用可选
 
 ### 启动本地学习页面
 
-从源码目录运行：
-
-```bash
-python server/dashboard.py --open
-```
-
-或直接启动已安装的插件副本。Windows PowerShell：
+插件用户推荐启动已安装副本，避免与 Kimi 当前加载的插件版本不一致。Windows PowerShell：
 
 ```powershell
 python "$HOME\.kimi-code\plugins\managed\gk-coach\server\dashboard.py" --open
@@ -254,6 +250,8 @@ macOS / Linux 通常为：
 ```bash
 python ~/.kimi-code/plugins/managed/gk-coach/server/dashboard.py --open
 ```
+
+开发源码时，可从源码目录运行 `python server/dashboard.py --open`；这种方式不会更新已安装插件。
 
 如果系统只提供 `python3`，请将上述 `python` 替换为 `python3`。端口被占用时可添加 `--port 0` 自动选择空闲端口。
 
@@ -336,7 +334,7 @@ python tests/mcp_sdk_smoke.py
 python tests/mcp_e2e.py
 ```
 
-当前发布版本为 `0.24.0`；本次未发布活动索引改动的本地验证包括 173 个 Python 测试、38 个 JavaScript 测试、43 个 MCP 工具握手及完整学习链路，数据库升级为 schema v8。仓库提供 Windows/Ubuntu 与 Python 3.11/3.13 的 CI 配置；在线结果以 [GitHub Actions](https://github.com/wkq2020/gk-coach/actions) 为准。
+当前发布版本为 `0.24.0`；本次未发布改动（活动索引、任务交接路径和 Web 版本显示）的本地验证包括 174 个 Python 测试、41 个 JavaScript 测试、43 个 MCP 工具握手及完整学习链路，数据库升级为 schema v8。仓库提供 Windows/Ubuntu 与 Python 3.11/3.13 的 CI 配置；在线结果以 [GitHub Actions](https://github.com/wkq2020/gk-coach/actions) 为准。
 
 构建脚本生成 `dist/gk-coach-0.24.0.zip` 和对应 SHA-256 文件。`dist/`、私人数据库、备份、临时验收资料与模型任务目录不会进入 Git 提交。
 

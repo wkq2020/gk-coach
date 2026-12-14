@@ -228,7 +228,7 @@ def daily_practice_rules(practice_type, minutes, topic, difficulty="medium"):
 
 ## 完成记录
 
-练习结束或用户明确结束时，写 result.md，并运行 scripts/model_handoff.py complete --task-dir <任务目录>。结果必须包含以下二级标题，不能只写聊天式总结：
+练习结束或用户明确结束时，写 result.md，并按 TASK.md 提供的绝对路径命令执行 complete 契约校验。结果必须包含以下二级标题，不能只写聊天式总结：
 
 ## 练习类型
 ## 已完成活动

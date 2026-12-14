@@ -43,7 +43,7 @@ def generation_rules(mode, subject, question_count, exam_type, exam_name, diffic
         "题目、选项、答案和解析必须自洽。干扰项应来自资料内易混点或合理变形，不引入无法判定的新事实，不设置歧义或多个同样正确的选项。",
         "每题必须有完整解析，并在 evidence.json 给出原文引文、源行号、考点、目标难度、难度依据和作答理由。引文必须逐字来自 chunks/，允许跨行，但不能改写后冒充原文。",
         "只输出 completed.md 和 evidence.json。不要生成图片、外部链接或 assets，不要生成多余答案版本。",
-        "完成后自查题量、答案键、计算、单位、资料依据、目标难度和 AI 标识，再运行 scripts/model_handoff.py complete --task-dir <任务目录>。",
+        "完成后自查题量、答案键、计算、单位、资料依据、目标难度和 AI 标识，再按 TASK.md 提供的绝对路径命令执行 complete 契约校验。",
     ]
     if mode == "data_analysis":
         sections.extend([

@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 from helpers import ROOT, Service, question
 from dashboard import make_server
+from gk_coach import PLUGIN_VERSION
 from test_documents import VALID_RESULT, write_docx
 
 
@@ -82,6 +83,7 @@ class DashboardTests(unittest.TestCase):
             self.assertIn("不选择代表未记录", html)
             self.assertIn('id="select-import-files"', html)
             self.assertIn('id="theme-toggle"', html)
+            self.assertIn('id="app-version"', html)
             self.assertIn('src="/theme.js"', html)
             self.assertIn('id="select-import-folder"', html)
             self.assertIn('id="source-metadata-form"', html)
@@ -102,6 +104,9 @@ class DashboardTests(unittest.TestCase):
         status, _, payload = self.request("/api/dashboard")
         self.assertEqual(status, 200)
         self.assertEqual(payload["progress"]["finished_mocks"], 0)
+        status, _, health = self.request("/api/health")
+        self.assertEqual(status, 200)
+        self.assertEqual(health["plugin_version"], PLUGIN_VERSION)
 
     def test_mock_review_and_dashboard_flow(self):
         status, _, mock = self.request("/api/mocks", "POST", {"count": 2, "time_limit_seconds": 600, "taxonomy_id": "xingce.data.growth"}, origin=self.base)

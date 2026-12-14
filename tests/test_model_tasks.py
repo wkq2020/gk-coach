@@ -1,5 +1,7 @@
 import base64
 import json
+import os
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -58,6 +60,37 @@ class ModelTaskTests(unittest.TestCase):
             self.assertEqual(source.read_text(encoding="utf-8"), original)
             listed = service.list_model_tasks({})
             self.assertEqual(len(listed["tasks"]), 1)
+
+    def test_handoff_uses_current_backend_outside_plugin_directory(self):
+        with tempfile.TemporaryDirectory(prefix="gk handoff ") as directory:
+            root = Path(directory)
+            source = root / "source.md"
+            original = "## q1\n题干: 跨目录校验测试\nA. 甲\nB. 乙\n答案: A\n考试: national\n知识点: xingce.data\n答案性质: ai\n"
+            source.write_text(original, encoding="utf-8")
+            service = Service(root / "data")
+            task = service.create_model_task({"path": str(source), "kind": "markdown_normalize"})
+            script = Path(task["handoff_script"])
+            self.assertTrue(script.is_absolute())
+            self.assertTrue(script.is_file())
+            self.assertEqual(script, ROOT / "scripts" / "model_handoff.py")
+            instructions = Path(task["task_dir"], "TASK.md").read_text(encoding="utf-8")
+            self.assertIn(str(script), instructions)
+            self.assertIn(str(Path(task["task_dir"])), instructions)
+            for name in ("gk-model-handoff", "gk-question-generator", "gk-daily-practice"):
+                skill = (ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
+                self.assertIn('${KIMI_SKILL_DIR}/../../scripts/model_handoff.py', skill)
+                self.assertNotIn("python scripts/model_handoff.py", skill)
+            Path(task["result_path"]).write_text(original, encoding="utf-8")
+            elsewhere = root / "elsewhere"
+            elsewhere.mkdir()
+            command = shlex.split(task["handoff_command"])
+            self.assertEqual(command[1], str(script))
+            process = subprocess.run(
+                command, cwd=elsewhere, capture_output=True, text=True, encoding="utf-8",
+                env={**os.environ, "PYTHONUTF8": "1"},
+            )
+            self.assertEqual(process.returncode, 0, (process.stdout or "") + (process.stderr or ""))
+            self.assertEqual(json.loads(process.stdout)["status"], "completed")
 
     def test_task_creation_decodes_base64_and_preserves_answer_assets(self):
         with tempfile.TemporaryDirectory() as directory:

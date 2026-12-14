@@ -63,6 +63,34 @@ function makeButton(command) {
   };
 }
 
+test("footer shows the backend version without adding markup", async () => {
+  const element = { textContent: "", title: "" };
+  const context = {
+    $: (selector) => selector === "#app-version" ? element : null,
+    api: async (url) => {
+      assert.equal(url, "/api/health");
+      return { plugin_version: "0.24.0" };
+    },
+  };
+  vm.createContext(context);
+  vm.runInContext(functionSource("loadRuntimeInfo"), context);
+  await context.loadRuntimeInfo();
+  assert.equal(element.textContent, "· v0.24.0");
+  assert.equal(element.title, "当前 Web 后端版本 0.24.0");
+});
+
+test("footer stays blank when runtime information is unavailable", async () => {
+  const element = { textContent: "", title: "" };
+  const context = {
+    $: () => element,
+    api: async () => { throw new Error("unavailable"); },
+  };
+  vm.createContext(context);
+  vm.runInContext(functionSource("loadRuntimeInfo"), context);
+  await context.loadRuntimeInfo();
+  assert.equal(element.textContent, "");
+});
+
 test("command component escapes text and includes a copy button", () => {
   const context = makeContext();
   const html = context.renderCommandCopy('/gk-coach:handoff "中文" & <tag>');

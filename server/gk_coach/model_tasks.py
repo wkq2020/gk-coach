@@ -1,7 +1,9 @@
 import json
 import os
 import re
+import shlex
 import shutil
+import sys
 import threading
 import time
 from collections import Counter
@@ -26,6 +28,11 @@ MAX_COLLECTION_RESULT_BYTES = 50 * 1024 * 1024
 CHUNK_CHARACTERS = 200000
 TASK_ID_PATTERN = re.compile(r"^[0-9a-fA-F-]{36}$")
 TASK_THREAD_LOCK = threading.Lock()
+HANDOFF_SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "model_handoff.py"
+
+
+def handoff_command(action, task_dir):
+    return f"{shlex.quote(sys.executable)} {shlex.quote(str(HANDOFF_SCRIPT))} {action} --task-dir {shlex.quote(str(Path(task_dir).resolve()))}"
 
 
 @contextmanager
@@ -416,8 +423,8 @@ class ModelTaskStore:
             "只处理 chunks/ 中分配的内容，保留 source_line，不修改原文件。",
             "不得修改 manifest.json、source-assets.json、result-contract.json 或 sources/ 快照；只写指定的结果和状态文件。",
             "先阅读 rules.md 和 result-contract.json，再按题目逐块生成候选结果。",
-            f"结果写入 {result_file}，随后运行 scripts/model_handoff.py complete --task-dir <本目录> 进行契约校验。",
-            "如果无法确定字段，保留警告，不得编造。处理前可运行 scripts/model_handoff.py claim --task-dir <本目录> 标记进行中。",
+            f"结果写入 {result_file}，随后在 Bash 中运行 {handoff_command('complete', directory)} 进行契约校验。命令使用当前后端的校验器绝对路径，不要改成工作目录下的相对路径。",
+            f"如果无法确定字段，保留警告，不得编造。处理前可运行 {handoff_command('claim', directory)} 标记进行中。校验器缺失时停止并提示检查插件版本，不得手工修改 manifest。",
             "", f"共 {len(chunks)} 个片段，源文件哈希：{manifest['source']['sha256']}",
         ]
         if kind == "collection_normalize":
@@ -574,6 +581,8 @@ class ModelTaskStore:
     def get(self, task_id):
         manifest = self.manifest(task_id)
         result = {"ok": True, **manifest, "task_dir": str(self.task_dir(task_id)), "result_path": str(self.task_dir(task_id) / manifest["result_file"])}
+        result["handoff_script"] = str(HANDOFF_SCRIPT)
+        result["handoff_command"] = handoff_command("complete", self.task_dir(task_id))
         if manifest.get("visual_review_file"):
             result["visual_review_path"] = str(self.task_dir(task_id) / manifest["visual_review_file"])
         if manifest.get("document_report_file"):

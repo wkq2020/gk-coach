@@ -39,6 +39,21 @@ function makeContext(api) {
   return { context, container, count };
 }
 
+test("refreshing an indexed daily task also reloads activity history", async () => {
+  const calls = [];
+  const context = {
+    state: { dailyTask: { id: "daily-task" } },
+    api: async () => ({ id: "daily-task", status: "completed", activity_indexed: true }),
+    renderDailyTask: () => calls.push("task"),
+    loadDailyHistory: async () => calls.push("history"),
+    toast: () => { throw new Error("unexpected toast"); },
+  };
+  vm.createContext(context);
+  vm.runInContext(functionSource("refreshDailyTask"), context);
+  await context.refreshDailyTask();
+  assert.deepEqual(calls, ["task", "history"]);
+});
+
 test("daily history request uses current filters and escapes activity content", async () => {
   const urls = [];
   const { context, container, count } = makeContext(async (url) => {
