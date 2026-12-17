@@ -394,3 +394,12 @@ python tests/mcp_e2e.py
 - 隐私：93 个文本文件扫描未命中个人用户名、工作区路径、会话 ID 和高置信度凭据模式；包内未包含数据库、日志、缓存、模型任务、拖放暂存、standalone 副本或本地验收目录。41 个 Markdown 文件的相对链接有效。自动扫描不替代人工审查。
 - 解压副本：从包内 `server/main.py` 启动真实 MCP，健康检查报告 0.25.0 / schema v8；43 个工具握手及完整端到端学习链路通过，包括示例包导入、模考、图片题、任务交接、公开隐私边界和私人备份恢复。
 - 发布资产为 `gk-coach-0.25.0.zip` 与对应 `.sha256`；在线 CI 和 Release 状态以 GitHub 仓库为准。
+
+## 0.25.1 发布包验收（2026-12-18，Windows）
+
+- 原因：0.25.0 线上资产回读时，ZIP 与本地逐字节一致且 GitHub 记录的摘要正确，但 Windows 文本写入使 `.sha256` 使用 CRLF，GNU `sha256sum -c` 将回车符视为文件名的一部分。
+- 修复：`scripts/build_plugin.py` 显式以 LF 写入校验文件；版本统一为 0.25.1，功能、schema v8 和 43 个 MCP 工具不变。
+- 基准：196 个 Python 测试、44 个 JavaScript 测试、两个 JS 文件语法检查、示例知识包、43 个 MCP 工具握手及完整端到端流程通过。
+- 构建：`gk-coach-0.25.1.zip` 共 113 个条目；ZIP 完整性、逐文件一致性、隐私扫描、Markdown 相对链接和解压副本真实 MCP 验收通过。
+- 线上回读：从 GitHub Release 重新下载 ZIP 与 `.sha256`，逐字节对比本地资产，并在 GNU 环境实际执行 `sha256sum -c` 通过。
+- 0.25.0 Release 保留用于历史对照，推荐使用 0.25.1；在线 CI 以 GitHub Actions 对应提交为准。

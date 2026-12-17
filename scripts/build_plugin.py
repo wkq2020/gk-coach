@@ -19,7 +19,7 @@ def main():
             archive.write(path, path.relative_to(ROOT).as_posix())
     digest = hashlib.sha256(output.read_bytes()).hexdigest()
     checksum = output.with_suffix(output.suffix + ".sha256")
-    checksum.write_text(f"{digest}  {output.name}\n", encoding="utf-8")
+    checksum.write_text(f"{digest}  {output.name}\n", encoding="utf-8", newline="\n")
     print(json.dumps({"zip": str(output), "sha256": digest, "files": len(files)}, ensure_ascii=False))
 
 

@@ -336,9 +336,9 @@ python tests/mcp_sdk_smoke.py
 python tests/mcp_e2e.py
 ```
 
-当前发布版本为 `0.25.0`，包含活动索引与避重、任务交接路径修复、Web 版本显示、八类提示词优化、客观质量预检和审查边界修复。本地验证包括 196 个 Python 测试、44 个 JavaScript 测试、43 个 MCP 工具握手及完整学习链路，数据库升级为 schema v8。仓库提供 Windows/Ubuntu 与 Python 3.11/3.13 的 CI 配置；在线结果以 [GitHub Actions](https://github.com/wkq2020/gk-coach/actions) 为准。
+当前发布版本为 `0.25.1`，包含活动索引与避重、任务交接路径修复、Web 版本显示、八类提示词优化、客观质量预检和审查边界修复，并修正 Windows 校验文件换行。本地验证包括 196 个 Python 测试、44 个 JavaScript 测试、43 个 MCP 工具握手及完整学习链路，数据库升级为 schema v8。仓库提供 Windows/Ubuntu 与 Python 3.11/3.13 的 CI 配置；在线结果以 [GitHub Actions](https://github.com/wkq2020/gk-coach/actions) 为准。
 
-构建脚本生成 `dist/gk-coach-0.25.0.zip` 和对应 SHA-256 文件。`dist/`、私人数据库、备份、临时验收资料与模型任务目录不会进入 Git 提交。
+构建脚本生成 `dist/gk-coach-0.25.1.zip` 和对应 SHA-256 文件。`dist/`、私人数据库、备份、临时验收资料与模型任务目录不会进入 Git 提交。
 
 ## 文档与目录
 
