@@ -48,6 +48,17 @@ test("daily practice provides three native difficulty buttons with medium select
   assert.ok(!html.includes('<select id="daily-difficulty"'));
 });
 
+test("daily type labels match the web display names", () => {
+  for (const name of [
+    "词语与成语辨析", "阅读理解与主旨把握", "常识与政治理论储备", "资料分析速算",
+    "逻辑规则与图形规律", "数量关系基础模型", "申论概括与规范表达", "时政理解与政策语言",
+  ]) {
+    assert.ok(html.includes(`<strong>${name}</strong>`), name);
+  }
+  assert.ok(!html.includes("逻辑规则与图形规律识别"));
+  assert.ok(!html.includes("资料分析速算与数据敏感度"));
+});
+
 test("all eight practice types update hints for all three difficulty buttons", () => {
   const selected = { type: "vocabulary" };
   const buttons = difficultyButtons();
@@ -72,7 +83,7 @@ test("all eight practice types update hints for all three difficulty buttons", (
     }
   }
   context.selectDailyDifficulty("hard");
-  assert.equal(hint.textContent, "条件边界与等义改写");
+  assert.equal(hint.textContent, "条件边界与严谨改写");
   assert.deepEqual(buttons.map((button) => button.attributes["aria-pressed"]), ["false", "false", "true"]);
   context.selectDailyDifficulty("expert");
   assert.deepEqual(buttons.map((button) => button.attributes["aria-pressed"]), ["false", "false", "true"]);
@@ -119,7 +130,7 @@ test("daily task card shows saved difficulty and keeps legacy label explicit", (
     $: (selector) => selector === "#daily-task-status" ? container : refreshButton,
     refreshDailyTask() {},
     viewDailyResult() {},
-  }, ["escapeHtml", "renderCommandCopy", "taskIntegrityNotice", "renderDailyTask"]);
+  }, ["escapeHtml", "renderCommandCopy", "taskIntegrityNotice", "qualityNotice", "renderDailyTask"]);
   const task = {
     id: "daily-1", title: "今日学习", status: "pending", practice_name: "数量关系基础模型",
     difficulty: "hard", minutes: 10, task_dir: "D:\\tasks\\daily-1",
@@ -128,4 +139,12 @@ test("daily task card shows saved difficulty and keeps legacy label explicit", (
   assert.ok(container.innerHTML.includes("数量关系基础模型 · 困难 · 约 10 分钟"));
   context.renderDailyTask({ ...task, difficulty: undefined });
   assert.ok(container.innerHTML.includes("数量关系基础模型 · 未设置 · 约 10 分钟"));
+  context.renderDailyTask({
+    ...task,
+    quality_report: {
+      status: "machine_checks_passed", arithmetic_checked: 1, logic_checked: 0,
+      source_review_required: 0, near_duplicate_count: 0,
+    },
+  });
+  assert.ok(container.innerHTML.includes("算式 1 项、逻辑 0 项通过声明模型校验"));
 });

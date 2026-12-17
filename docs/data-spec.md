@@ -120,7 +120,7 @@ Markdown 在题干、材料、选项和解析中使用 `![替代文字](images/p
 
 AI 转换任务在创建时统一解码 Base64 并复制图片，`source-assets.json` 记录原始行号、来源和哈希。模型只保留 `assets/<SHA-256>` 引用，不重复解码；完成时按哈希核对最少出现次数，缺图或来源外图片不能通过。
 
-完成任务在 manifest 保存 `result_sha256`；AI 出题另存证据哈希，批量转换另存来源状态和派生 JSON 哈希。读取时若文件变化，查询仍返回 HTTP 200 与 `ok=true`，同时返回 `status=invalidated`、`can_use_result=false` 及具体 `integrity_error`，页面隐藏结果使用入口并提示重新执行 complete；结果读取和导入仍拒绝失效内容。再次执行 complete 会重新校验而不是直接返回；通用导入遇到任务目录结果时也检查哈希，AI 出题还必须重新通过 `validate_generation_result`，不能改成真题或官方答案。错题分析在 `result_requirements` 中保存创建时的必需章节、错误记录 ID 和图片引用，完成时与结果契约逐项核对，缺失或篡改均拒绝。
+完成任务在 manifest 保存 `result_sha256`；AI 出题另存证据哈希，批量转换另存来源状态和派生 JSON 哈希。读取时若文件变化，查询仍返回 HTTP 200 与 `ok=true`，同时返回 `status=invalidated`、`can_use_result=false` 及具体 `integrity_error`，页面隐藏结果使用入口并提示重新执行 complete；结果读取和导入仍拒绝失效内容。再次执行 complete 会重新校验而不是直接返回，并在新分支通过后清除互斥旧状态；通用导入遇到任务目录结果时也检查哈希，AI 出题还必须重新通过 `validate_generation_result`，不能改成真题或官方答案。错题分析在 `result_requirements` 中保存创建时的必需章节、错误记录 ID 和图片引用，完成时与结果契约逐项核对，缺失或篡改均拒绝。
 
 仅支持 PNG、JPEG、GIF、WebP，按文件头识别格式，不支持 SVG。图片及其父目录不能是符号链接，必须位于所选题库目录内。单图最大 10 MB，每题最多 20 张，单次最多 1000 张不同图片且总计 50 MB。预览后图片变化、文件缺失、格式不符或越界会阻止导入。
 
@@ -146,14 +146,22 @@ AI 转换任务在创建时统一解码 Base64 并复制图片，`source-assets.
     "difficulty_basis": "达到目标难度所依据的推理或计算层级",
     "source_lines": [1, 2],
     "quotes": ["资料中的逐字引文"],
-    "answer_rationale": "答案唯一正确的理由；计算题写出复核过程"
+    "answer_rationale": "答案唯一正确的理由；计算题写出复核过程",
+    "quality_check": {
+      "kind": "arithmetic",
+      "expression": "(120-100)/100*100",
+      "option_values": {"A": "10", "B": "20", "C": "25", "D": "30"},
+      "answer": "B"
+    }
   }]
 }
 ```
 
-每题编号必须与 `completed.md` 一致，引文必须逐字存在于任务资料，行号必须有效。新任务的每题 `difficulty` 必须与任务一致，`difficulty_basis` 必须具体说明推理或计算层级；缺少难度锚点的旧任务仍按原契约校验。CLI 同时校验题量、选项、答案键、目标分类、AI 标识、知识分类和重复题干。资料不足时使用 `status=insufficient`，提供 `reason`、`missing_information` 和 `suggestions`，不得同时生成可导入题目。
+每题编号必须与 `completed.md` 一致，引文必须逐字存在于任务资料，行号必须有效。新任务的每题 `difficulty` 必须与任务一致，`difficulty_basis` 必须具体说明推理或计算层级；`quality_policy_version=1` 的新任务每题还必须有 `quality_check`，缺少对应锚点的旧任务仍按原契约校验。CLI 同时校验题量、选项、答案键、目标分类、AI 标识、知识分类和重复题干。资料不足时使用 `status=insufficient`，提供 `reason`、`missing_information` 和 `suggestions`，不得同时生成可导入题目。
 
-难度字段只用于一致性校验和人工复核，程序不能据此证明客观难度。契约通过不代表事实、计算或答案唯一性已人工核实。结果必须再次经过常规导入预览和用户确认；来源使用 `pasted://question-generation/<资料 SHA-256>`，粘贴资料不进入公开知识包。专用工作流为 `gk-question-generator` 和 `/gk-coach:generate`。
+`quality_check.kind` 支持 `arithmetic`、`logic` 和 `source_review`。算式只接受数字、括号及 `+ - * /`，程序用精确分数复算并要求只匹配答案选项，可用 `rounding.places` 与 `half_up` 声明通常四舍五入；开放数值活动可用 `expected_value` 替代四选一的 `option_values`，其值必须已经符合声明精度，不会再次舍入后放行。数值字符串允许科学计数法，但指数绝对值不得超过 100。逻辑模型声明有限变量域、公共条件和四个选项的 `possible|impossible|necessary|not_necessary|multiple_models` 判断，组合数最多 100000，公共条件无解直接失败；单个取值域及排序比较两侧必须类型一致，布尔值不按整数处理。`source_review.reason` 记录不宜形式化内容的人工核对依据，不计入机器通过数。任务规则给出完整表达式格式和示例。新 AI 出题还检查整体相似度、字符片段覆盖率及共享实质语句，近似重复会阻止完成；同材料但具有明确不同考点的资料分析题不按重复阻断。
+
+难度字段只用于一致性校验和人工复核，程序不能据此证明客观难度。机器只证明声明的算式或逻辑模型与答案一致，不证明题干语义、资料对应关系或自然语言解析无误；`source_review` 项目仍需人工核对。结果必须再次经过常规导入预览和用户确认；来源使用 `pasted://question-generation/<资料 SHA-256>`，粘贴资料不进入公开知识包。专用工作流为 `gk-question-generator` 和 `/gk-coach:generate`。
 
 ## 今日碎片化交互练习
 
@@ -172,15 +180,22 @@ AI 转换任务在创建时统一解码 Base64 并复制图片，`source-assets.
 ```json
 {
   "activity_id": "a1",
-  "label": "收集 / 搜集",
-  "prompt": "实际题干或材料的准确文本",
-  "focus": "可选训练重点",
+  "label": "给定完工时间型工程",
+  "prompt": "甲单独完成需10天，乙单独完成需15天，合作需要几天？",
+  "focus": "最小公倍数赋值",
   "source_ref": "",
-  "source_date": ""
+  "source_date": "",
+  "quality_check": {
+    "kind": "arithmetic",
+    "expression": "1/(1/10+1/15)",
+    "expected_value": "6"
+  }
 }
 ```
 
 `activity_id` 在任务内唯一，label 用于展示，prompt 用于程序计算内容哈希，focus 记录训练方法或辨析维度。来源引用和日期必须同时填写或同时留空；日期使用 YYYY-MM-DD。活动索引不得包含用户原始作答，未开展内容不得登记。manifest 与结果契约必须同时包含该版本锚点，只有一侧存在时拒绝完成；没有该锚点的旧任务按原契约完成，不要求补文件。
+
+`quality_policy_version=1` 的新任务增加可选字段 `quality_check`，但速算和数量活动必须填写 `arithmetic`，逻辑活动必须填写 `logic` 或带具体 `reason` 的 `source_review`；其他开放活动可省略。示例中的开放数值算式会独立复算，四选一活动则使用 `option_values` 和 `answer`。质量证据不进入活动表内容哈希、公开知识包或用户原始作答记录，但整个 `activities.json` 仍受完成哈希保护。重复完成按 `task_id + activity_id` 同步新增、修改和删除，避免文件修订后数据库保留旧活动。机器校验不证明题干语义、实际交互或客观难度。
 
 程序按能力、难度、规范化标签、训练重点和题干/材料计算精确内容哈希，只用于避免直接重复，不证明语义级不重复。完成时保存 `activities_sha256`，事后改动会使任务失效。活动写入 `daily_practice_activities`，包括任务 ID、活动 ID、类型、难度、短标签、摘要、哈希、可选来源和完成时间；`task_id + activity_id` 幂等去重，允许主动复习形成多次历史记录。文件与数据库不是同一事务，失败后可重新 complete，重复执行不重复入库。
 
@@ -235,7 +250,7 @@ Web 来源列表支持按单个 `source_ref` 批量编辑 `origin`、`exam_type`
 
 默认按不同 `ref` 识别并跳过多来源题，已归档题不变；目标 `content_hash` 与现有题或批内其他题冲突时阻止整批确认。考试类型或名称变化会重算哈希，题目 UUID 和历史试卷快照保持稳定，原始文件不回写。再次导入的分类差异通过 `classification_policy` 和预览显式处理；题干、选项、材料或图片实质变化仍按同 UUID 不同内容冲突拒绝。
 
-`start_mock` 支持可选 `exam_name` 精确筛选。Web 在考试类型为 `other` 时加载当前题库的独立名称，提供“全部其他考试”和具体名称二级下拉；学习目标为具体其他考试时，未显式指定范围的组卷也沿用其名称。共享材料题组仍按完整材料组规则处理。
+`start_mock` 支持可选 `exam_name` 精确筛选。Web 在考试类型为 `other` 时加载当前题库的独立名称，提供“全部其他考试”和具体名称二级下拉；学习目标为具体其他考试时，未显式指定范围的组卷及首页新题优先都沿用其名称。阶段再测按原卷题目 ID 组卷，不再叠加行动组的单一知识点过滤。共享材料题组仍按完整材料组规则处理。
 
 ## SM-2 类调度
 

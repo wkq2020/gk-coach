@@ -3,7 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import Service
+from helpers import ROOT, Service
+from gk_coach.daily_practice import PRACTICE_TYPES, daily_practice_rules
 
 
 def write_activities(task, activities=None):
@@ -11,20 +12,24 @@ def write_activities(task, activities=None):
         "activity_id": "a1", "label": "收集 / 搜集", "prompt": "在资料提供的语境中辨析收集与搜集",
         "focus": "语义侧重", "source_ref": "", "source_date": "",
     }]
+    if activities is None and task["practice_type"] in {"data_speed", "quantity_model"}:
+        entries[0]["quality_check"] = {"kind": "arithmetic", "expression": "1+1", "expected_value": "2"}
+    elif activities is None and task["practice_type"] == "logic_rules":
+        entries[0]["quality_check"] = {"kind": "source_review", "reason": "旧名称兼容样本使用人工证据复核"}
     Path(task["task_dir"], "activities.json").write_text(json.dumps({"activities": entries}, ensure_ascii=False), encoding="utf-8")
 
 
 class DailyPracticeTests(unittest.TestCase):
     def test_all_eight_types_have_specific_interactive_rules(self):
         expected = {
-            "vocabulary": ("搭配对象", {"easy": "核心义或搭配差异明显", "medium": "核心义接近", "hard": "至少两个相关维度"}),
-            "main_idea": ("转折、因果、总分", {"easy": "明显中心句", "medium": "综合两处信息", "hard": "作者最终立场"}),
-            "common_knowledge": ("稳定知识与更新内容分开", {"easy": "单点回忆", "medium": "概念辨析", "hard": "新情境"}),
-            "data_speed": ("截位估算", {"easy": "单指标", "medium": "一次常见转化", "hard": "至多两个核心运算"}),
-            "logic_rules": ("我依据什么规则判断", {"easy": "一个明确规则", "medium": "两个相关条件", "hard": "相互约束"}),
-            "quantity_model": ("隔天不看解析重做", {"easy": "单一基础模型", "medium": "一次条件转换", "hard": "至少两个相关等量关系"}),
-            "shenlun_expression": ("50～100 字", {"easy": "要点显性", "medium": "同义要点归并", "hard": "分类依据"}),
-            "policy_language": ("事实、背景、关键词", {"easy": "直接事实", "medium": "问题—措施—目标", "hard": "政策边界"}),
+            "vocabulary": ("干扰项排雷", {"easy": "公考高频", "medium": "干扰词", "hard": "至少两个相关维度"}),
+            "main_idea": ("干扰项", {"easy": "背景铺垫句", "medium": "错误概括句", "hard": "作者最终立场"}),
+            "common_knowledge": ("隐含卡片", {"easy": "遮义", "medium": "概念辨析", "hard": "材料证据"}),
+            "data_speed": ("通常四舍五入", {"easy": "百化分", "medium": "31.3%", "hard": "增长率正负"}),
+            "logic_rules": ("单次任务固定一个逻辑母题", {"easy": "一个明确规则", "medium": "德·摩根", "hard": "无冗余"}),
+            "quantity_model": ("赋值法", {"easy": "单一基础模型", "medium": "最小公倍数赋值法", "hard": "至少两个相关等量关系"}),
+            "shenlun_expression": ("核心动词＋具体对象或机制", {"easy": "规范句", "medium": "动宾短语", "hard": "上位总括词"}),
+            "policy_language": ("等待其选择", {"easy": "权威依据", "medium": "待实现的目标", "hard": "政策边界"}),
         }
         difficulty_names = {"easy": "基础", "medium": "适中", "hard": "困难"}
         with tempfile.TemporaryDirectory() as directory:
@@ -60,6 +65,7 @@ class DailyPracticeTests(unittest.TestCase):
                         self.assertEqual(contract["difficulty"], difficulty)
                         self.assertEqual(contract["activity_history_version"], 1)
                         self.assertEqual(contract["activities_file"], "activities.json")
+                        self.assertEqual(contract["quality_policy_version"], 1)
                         self.assertEqual(task["recent_activity_count"], 0)
                         instructions = Path(task["task_dir"], "TASK.md").read_text(encoding="utf-8")
                         self.assertIn("不是自动批量出题任务", instructions)
@@ -68,6 +74,80 @@ class DailyPracticeTests(unittest.TestCase):
                         self.assertIn(f"目标难度：{difficulty_names[difficulty]}（{difficulty}）", source)
                         references.add(task["source_ref"])
                 self.assertEqual(len(references), 3)
+
+    def test_dynamic_minutes_and_web_display_names(self):
+        expected_names = {
+            "vocabulary": "词语与成语辨析",
+            "main_idea": "阅读理解与主旨把握",
+            "common_knowledge": "常识与政治理论储备",
+            "data_speed": "资料分析速算",
+            "logic_rules": "逻辑规则与图形规律",
+            "quantity_model": "数量关系基础模型",
+            "shenlun_expression": "申论概括与规范表达",
+            "policy_language": "时政理解与政策语言",
+        }
+        html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as directory:
+            service = Service(Path(directory) / "data")
+            for practice_type, name in expected_names.items():
+                self.assertEqual(PRACTICE_TYPES[practice_type]["name"], name)
+                self.assertIn(f"<strong>{name}</strong>", html)
+                for minutes in (5, 10, 15):
+                    with self.subTest(type=practice_type, minutes=minutes):
+                        task = service.create_daily_practice_task({"practice_type": practice_type, "minutes": minutes, "confirmed": True})
+                        self.assertEqual(task["practice_name"], name)
+                        rules = Path(task["task_dir"], "rules.md").read_text(encoding="utf-8")
+                        self.assertIn(f"- 目标时长约 {minutes} 分钟，只是练习预算", rules)
+
+    def test_prompt_guardrails_cover_sources_rounding_and_review(self):
+        for practice_type in PRACTICE_TYPES:
+            for difficulty in ("easy", "medium", "hard"):
+                with self.subTest(type=practice_type, difficulty=difficulty):
+                    rules = daily_practice_rules(practice_type, 5, "隔离主题", difficulty)
+                    self.assertIn("题干必须自包含", rules)
+                    self.assertIn("单次任务固定一个核心母题或知识主题", rules)
+                    self.assertIn("主动复习和错题重做允许同母题不同语境", rules)
+                    self.assertIn("label 记录具体词语对、核心母题或知识主题", rules)
+        data_rules = daily_practice_rules("data_speed", 15, "估算", "medium")
+        self.assertIn("31.25% 保留一位小数为 31.3%", data_rules)
+        self.assertIn("模拟数据不得冒充官方统计公报", data_rules)
+        policy_rules = daily_practice_rules("policy_language", 5, "稳定概念", "medium")
+        self.assertIn("等待其选择后再开始", policy_rules)
+        self.assertIn("先等待用户选择补料或稳定概念练习", policy_rules)
+        quantity_rules = daily_practice_rules("quantity_model", 10, "工程", "hard")
+        self.assertIn("隔天不看解析重做原题", quantity_rules)
+        self.assertIn("主动复习和错题重做允许重复", quantity_rules)
+        self.assertIn("客观内容质量预检", quantity_rules)
+        self.assertIn("必须使用 arithmetic", quantity_rules)
+
+    def test_previous_display_names_remain_valid_for_legacy_tasks(self):
+        for practice_type, previous_name in (("logic_rules", "逻辑规则与图形规律识别"), ("data_speed", "资料分析速算与数据敏感度")):
+            with self.subTest(type=practice_type):
+                with tempfile.TemporaryDirectory() as directory:
+                    service = Service(Path(directory) / "data")
+                    task = service.create_daily_practice_task({"practice_type": practice_type, "confirmed": True})
+                    manifest_path = Path(task["task_dir"], "manifest.json")
+                    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                    manifest["practice_name"] = previous_name
+                    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+                    Path(task["result_path"]).write_text(f"""## 练习类型
+{previous_name} / 适中（medium）
+
+## 已完成活动
+完成一个旧名称任务中的练习。
+
+## 用户原始作答
+模拟作答：依据题干条件给出结论。
+
+## 反馈与证据
+依据题干和当前任务规则核对。
+
+## 后续建议
+按需要复习，不自动修改排期。
+""", encoding="utf-8")
+                    write_activities(task)
+                    completed = service.complete_model_task({"task_id": task["id"]})
+                    self.assertTrue(completed["daily_result_validated"])
 
     def test_invalid_type_minutes_and_confirmation_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -198,11 +278,13 @@ class DailyPracticeTests(unittest.TestCase):
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             manifest.pop("difficulty")
             manifest.pop("activity_history_version")
+            manifest.pop("quality_policy_version")
             manifest_path.write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
             contract_path = Path(legacy["task_dir"], "result-contract.json")
             contract = json.loads(contract_path.read_text(encoding="utf-8"))
             contract.pop("difficulty")
             contract.pop("activity_history_version")
+            contract.pop("quality_policy_version")
             contract_path.write_text(json.dumps(contract, ensure_ascii=False), encoding="utf-8")
             Path(legacy["result_path"]).write_text("""## 练习类型
 词语与成语辨析
@@ -231,6 +313,46 @@ class DailyPracticeTests(unittest.TestCase):
             Path(partial["result_path"]).write_text(Path(legacy["result_path"]).read_text(encoding="utf-8"), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "难度锚点不一致"):
                 partial_service.complete_model_task({"task_id": partial["id"]})
+
+    def test_objective_activity_quality_is_required_and_recomputed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            service = Service(Path(directory) / "data")
+            task = service.create_daily_practice_task({"practice_type": "quantity_model", "difficulty": "medium", "confirmed": True})
+            self.assertEqual(task["quality_policy_version"], 1)
+            Path(task["result_path"]).write_text("""## 练习类型
+数量关系基础模型 / 适中（medium）
+
+## 已完成活动
+完成一道给定完工时间的合作工程题。
+
+## 用户原始作答
+模拟作答：6 天。
+
+## 反馈与证据
+设总量为 30 份，合作效率为每天 5 份，30÷5＝6 天。
+
+## 后续建议
+隔天不看解析重做，不自动排期。
+""", encoding="utf-8")
+            activity = {
+                "activity_id": "a1", "label": "给定完工时间型工程", "prompt": "甲单独完成需10天，乙单独完成需15天，合作需要几天？",
+                "focus": "最小公倍数赋值", "source_ref": "", "source_date": "",
+            }
+            write_activities(task, [activity])
+            with self.assertRaisesRegex(ValueError, "quality_check"):
+                service.complete_model_task({"task_id": task["id"]})
+            activity["quality_check"] = {"kind": "arithmetic", "expression": "1/(1/10+1/15)", "expected_value": "7"}
+            write_activities(task, [activity])
+            with self.assertRaisesRegex(ValueError, "算式结果"):
+                service.complete_model_task({"task_id": task["id"]})
+            activity["quality_check"]["expected_value"] = "6"
+            write_activities(task, [activity])
+            completed = service.complete_model_task({"task_id": task["id"]})
+            self.assertTrue(completed["activity_quality_validated"])
+            self.assertEqual(completed["quality_report"]["arithmetic_checked"], 1)
+            self.assertEqual(completed["quality_report"]["status"], "machine_checks_passed")
+            result = service.get_model_task_result({"task_id": task["id"]})
+            self.assertEqual(result["activities"][0]["quality_check"]["kind"], "arithmetic")
 
     def test_topic_is_source_data_and_result_type_must_match(self):
         with tempfile.TemporaryDirectory() as directory:

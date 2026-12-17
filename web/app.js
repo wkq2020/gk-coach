@@ -68,14 +68,14 @@ const GENERATION_DIFFICULTY_HINTS = {
   },
 };
 const DAILY_DIFFICULTY_HINTS = {
-  vocabulary: { easy: "明显词义或搭配差异", medium: "近义语境与自主辨析", hard: "误用改正与多维解释" },
-  main_idea: { easy: "明显中心句与直接概括", medium: "综合两处信息与细节取舍", hard: "区分他人观点与作者立场" },
-  common_knowledge: { easy: "单个基础知识点回忆", medium: "易混概念或典型情境", hard: "新情境迁移与材料证据" },
-  data_speed: { easy: "单指标、一个公式与口算", medium: "口径识别、转化与截位估算", hard: "少量干扰数据与独立复核" },
-  logic_rules: { easy: "一个规则、一步判断", medium: "两个条件或一次转换", hard: "多条件约束与逆向或反例" },
-  quantity_model: { easy: "单一模型与正向求解", medium: "一次条件转换与建模解释", hard: "同一道题的多条件耦合" },
-  shenlun_expression: { easy: "显性要点与材料原句", medium: "同义归并与必要限定", hard: "跨句关系与有据分类" },
-  policy_language: { easy: "直接事实与原文关键词", medium: "语境含义与问题措施目标", hard: "条件边界与等义改写" },
+  vocabulary: { easy: "明显词义或搭配差异", medium: "近义语境与自主辨析", hard: "高频误用改正与多维解释" },
+  main_idea: { easy: "明显中心句与直接概括", medium: "综合信息与干扰项辨析", hard: "立场限定与陷阱拆解" },
+  common_knowledge: { easy: "遮义回忆与自包含题干", medium: "易混概念与适用条件", hard: "材料内迁移与边界" },
+  data_speed: { easy: "单指标与基础公式", medium: "非整百数据与规范舍入", hard: "多口径估算与误差复核" },
+  logic_rules: { easy: "单一母题一步判断", medium: "条件转换与误推排雷", hard: "多约束与论证分析" },
+  quantity_model: { easy: "单一模型与基本关系", medium: "设特值与建模解释", hard: "多阶段建模与代入校验" },
+  shenlun_expression: { easy: "显性要点与规范表达", medium: "同义归并与动宾提炼", hard: "上位概括与适用边界" },
+  policy_language: { easy: "事实定义与来源依据", medium: "问题措施目标与关键词", hard: "条件边界与严谨改写" },
 };
 
 function examName(question) {
@@ -556,13 +556,15 @@ async function startActionGroup(index) {
       study_task_ids: group.task_ids,
     };
     if (group.question_ids.length) payload.question_ids = group.question_ids;
-    if (group.taxonomy_id) payload.taxonomy_id = group.taxonomy_id;
+    if (group.taxonomy_id && group.task_type !== "retest") payload.taxonomy_id = group.taxonomy_id;
     if (group.exam_type) payload.exam_type = group.exam_type;
+    if (group.exam_name) payload.exam_name = group.exam_name;
     if (group.retest_of) payload.retest_of = group.retest_of;
     if (group.task_type === "retake") payload.exclude_hidden_wrong = true;
     const mock = await api("/api/mocks", { method: "POST", body: JSON.stringify(payload) });
     activateMock(mock);
     showPage("mock");
+    if (mock.warnings.length) toast(mock.warnings.join("；"));
   } catch (error) {
     toast(error.message, true);
   } finally {
@@ -1001,7 +1003,9 @@ async function setWrongQuestionHidden(button) {
 
 function toggleAllWrongQuestions() {
   const allSelected = state.wrongQuestions.length > 0 && state.wrongQuestions.every((question) => state.wrongSelected.has(question.question_id));
-  state.wrongSelected = allSelected ? new Set() : new Set(state.wrongQuestions.map((question) => question.question_id));
+  const ids = state.wrongQuestions.map((question) => question.question_id);
+  state.wrongSelected = allSelected ? new Set() : new Set(ids.slice(0, 50));
+  if (!allSelected && ids.length > 50) toast("一次最多分析 50 道题，已选择当前列表的前 50 道");
   renderWrongQuestions();
 }
 
@@ -1009,6 +1013,10 @@ async function createWrongAnalysisTask(event) {
   event.preventDefault();
   if (!state.wrongSelected.size) {
     toast("请先选择至少一道历史错题", true);
+    return;
+  }
+  if (state.wrongSelected.size > 50) {
+    toast("一次最多选择 50 道历史错题，请减少选择后再生成任务", true);
     return;
   }
   const button = $("#create-wrong-task");
@@ -1462,6 +1470,13 @@ async function createDailyPracticeTask(event) {
   }
 }
 
+function qualityNotice(task) {
+  const report = task.quality_report;
+  if (!report) return "";
+  if (report.status === "no_applicable_checks") return '<p class="quality-summary">本任务没有适用机器校验的算式或逻辑模型；题干语义与实际难度仍需人工复核。</p>';
+  return `<p class="quality-summary">本地预检：算式 ${escapeHtml(report.arithmetic_checked)} 项、逻辑 ${escapeHtml(report.logic_checked)} 项通过声明模型校验；人工证据复核 ${escapeHtml(report.source_review_required)} 项；近似重复 ${escapeHtml(report.near_duplicate_count)} 组。机器通过不证明题干语义或实际难度。</p>`;
+}
+
 function renderDailyTask(task) {
   state.dailyTask = task;
   const container = $("#daily-task-status");
@@ -1473,7 +1488,7 @@ function renderDailyTask(task) {
     : Number.isInteger(task.recent_activity_count)
       ? (task.recent_activity_count ? `创建时参考了 ${escapeHtml(task.recent_activity_count)} 条近期活动，优先避免直接重复。` : "当前类型与难度暂无近期活动记录。")
       : "旧任务未提供近期避重清单。";
-  container.innerHTML = `<div class="panel-heading"><div><p class="eyebrow">DAILY PRACTICE TASK</p><h3>${escapeHtml(statusName)}</h3></div><span class="panel-tag">${escapeHtml(task.practice_name)} · ${difficultyName} · 约 ${escapeHtml(task.minutes)} 分钟</span></div><div class="daily-handoff"><p>任务目录：${escapeHtml(task.task_dir)}</p><p>在 Kimi Code 中发送以下命令，或调用 <strong>gk-daily-practice</strong> Skill 并传入任务目录：</p>${renderCommandCopy(`/gk-coach:daily ${task.task_dir}`)}<p>Kimi 一次只给一个小活动，并等待你的回答。不会自动批量出题或直接修改成绩与复习排期。</p><p>${historyNote}</p>${taskIntegrityNotice(task)}<div class="daily-task-actions"><button id="refresh-daily-task" class="secondary-button" type="button">刷新任务状态</button>${task.status === "completed" && task.can_use_result === true ? '<button id="view-daily-result" class="primary-button" type="button">查看练习记录</button>' : ""}</div></div>`;
+  container.innerHTML = `<div class="panel-heading"><div><p class="eyebrow">DAILY PRACTICE TASK</p><h3>${escapeHtml(statusName)}</h3></div><span class="panel-tag">${escapeHtml(task.practice_name)} · ${difficultyName} · 约 ${escapeHtml(task.minutes)} 分钟</span></div><div class="daily-handoff"><p>任务目录：${escapeHtml(task.task_dir)}</p><p>在 Kimi Code 中发送以下命令，或调用 <strong>gk-daily-practice</strong> Skill 并传入任务目录：</p>${renderCommandCopy(`/gk-coach:daily ${task.task_dir}`)}<p>Kimi 一次只给一个小活动，并等待你的回答。不会自动批量出题或直接修改成绩与复习排期。</p><p>${historyNote}</p>${qualityNotice(task)}${taskIntegrityNotice(task)}<div class="daily-task-actions"><button id="refresh-daily-task" class="secondary-button" type="button">刷新任务状态</button>${task.status === "completed" && task.can_use_result === true ? '<button id="view-daily-result" class="primary-button" type="button">查看练习记录</button>' : ""}</div></div>`;
   $("#refresh-daily-task").addEventListener("click", refreshDailyTask);
   if (task.status === "completed" && task.can_use_result === true) $("#view-daily-result").addEventListener("click", viewDailyResult);
 }
@@ -1572,7 +1587,7 @@ function renderGenerationTask(task) {
     : task.generation_outcome === "insufficient"
       ? "<p>资料不足以按所选题量和目标难度可靠出题。请查看缺失信息和补充建议，不会强行凑题或静默降低难度。</p>"
       : "";
-  container.innerHTML = `<div class="panel-heading"><div><p class="eyebrow">QUESTION GENERATION TASK</p><h3>${escapeHtml(statusName)}</h3></div><span class="panel-tag">${escapeHtml(task.title)}</span></div><div class="generation-handoff"><p>任务目录：${escapeHtml(task.task_dir)}</p><p>在 Kimi Code 中发送以下命令，或调用 <strong>gk-question-generator</strong> Skill 并传入任务目录：</p>${renderCommandCopy(`/gk-coach:generate ${task.task_dir}`)}<p>Web 不调用模型 API。模型必须同时生成 completed.md 和 evidence.json，不能直接写题库。</p>${settings}${outcome}${taskIntegrityNotice(task)}<div class="generation-task-actions"><button id="refresh-generation-task" class="secondary-button" type="button">刷新任务状态</button>${task.status === "completed" && task.can_use_result === true ? '<button id="view-generation-result" class="secondary-button" type="button">查看生成内容</button>' : ""}${task.can_use_result === true && task.generation_outcome === "ready" ? '<button id="use-generated-questions" class="primary-button" type="button">预览并导入题目</button>' : ""}</div></div>`;
+  container.innerHTML = `<div class="panel-heading"><div><p class="eyebrow">QUESTION GENERATION TASK</p><h3>${escapeHtml(statusName)}</h3></div><span class="panel-tag">${escapeHtml(task.title)}</span></div><div class="generation-handoff"><p>任务目录：${escapeHtml(task.task_dir)}</p><p>在 Kimi Code 中发送以下命令，或调用 <strong>gk-question-generator</strong> Skill 并传入任务目录：</p>${renderCommandCopy(`/gk-coach:generate ${task.task_dir}`)}<p>Web 不调用模型 API。模型必须同时生成 completed.md 和 evidence.json，不能直接写题库。</p>${settings}${outcome}${qualityNotice(task)}${taskIntegrityNotice(task)}<div class="generation-task-actions"><button id="refresh-generation-task" class="secondary-button" type="button">刷新任务状态</button>${task.status === "completed" && task.can_use_result === true ? '<button id="view-generation-result" class="secondary-button" type="button">查看生成内容</button>' : ""}${task.can_use_result === true && task.generation_outcome === "ready" ? '<button id="use-generated-questions" class="primary-button" type="button">预览并导入题目</button>' : ""}</div></div>`;
   $("#refresh-generation-task").addEventListener("click", refreshGenerationTask);
   if (task.status === "completed" && task.can_use_result === true) $("#view-generation-result").addEventListener("click", viewGenerationResult);
   if (task.can_use_result === true && task.generation_outcome === "ready") $("#use-generated-questions").addEventListener("click", useGeneratedQuestions);

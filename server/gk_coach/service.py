@@ -1,5 +1,6 @@
 import json
 import sqlite3
+from pathlib import Path
 
 from . import PLUGIN_VERSION
 from .affairs import AffairsMixin
@@ -19,13 +20,13 @@ from .source_metadata import SourceMetadataMixin
 from .task_management import TaskManagementMixin
 from .taxonomy import EXAM_TYPES, seed_taxonomy
 from .tool_schemas import TOOLS
-from .util import CoachError, default_data_dir, json_value, utc_now
+from .util import CoachError, clean_text, default_data_dir, json_value, positive_int, utc_now
 from .wrong_analysis import WrongAnalysisMixin
 
 
 class Service(DailyPracticeMixin, QuestionGenerationMixin, FavoriteMixin, TaskManagementMixin, DeletionMixin, SourceMetadataMixin, WrongAnalysisMixin, QuestionCollectionMixin, QuestionsMixin, LearningMixin, KnowledgeMixin, AffairsMixin, ModelTaskMixin, PackMixin, PackImportMixin, BackupMixin):
     def __init__(self, data_dir=None):
-        self.data_dir = default_data_dir() if data_dir is None else data_dir
+        self.data_dir = default_data_dir() if data_dir is None else Path(data_dir).expanduser()
         self.db = Database(self.data_dir / "learning.db")
         with self.db.transaction() as connection:
             seed_taxonomy(connection)
@@ -59,7 +60,16 @@ class Service(DailyPracticeMixin, QuestionGenerationMixin, FavoriteMixin, TaskMa
         if exam_type == "other" and not arguments.get("exam_name"):
             raise CoachError("目标考试为 other 时必须明确 exam_name")
         values = {key: value for key, value in arguments.items() if key in allowed}
-        if exam_type and not arguments.get("exam_name"):
+        for key, maximum in (("exam_name", 200), ("syllabus_version", 100), ("region", 100)):
+            if key in values:
+                values[key] = clean_text(values[key], {"exam_name": "考试名称", "syllabus_version": "考纲版本", "region": "地区"}[key], required=False, max_length=maximum)
+        if "target_year" in values:
+            values["target_year"] = positive_int(values["target_year"], "target_year", 2000, 2200)
+        if "daily_minutes" in values:
+            values["daily_minutes"] = positive_int(values["daily_minutes"], "daily_minutes", 1, 1440)
+        if "stage" in values and values["stage"] not in {"foundation", "practice", "sprint"}:
+            raise CoachError("stage 仅支持 foundation、practice 或 sprint")
+        if exam_type and "exam_name" not in arguments:
             values["exam_name"] = EXAM_TYPES[exam_type]
         if "modules" in arguments:
             if not isinstance(arguments["modules"], list) or not all(isinstance(item, str) for item in arguments["modules"]):
@@ -70,6 +80,11 @@ class Service(DailyPracticeMixin, QuestionGenerationMixin, FavoriteMixin, TaskMa
         values["updated_at"] = utc_now()
         assignments = ", ".join(f"{key} = ?" for key in values)
         with self.db.transaction() as connection:
+            current = connection.execute("SELECT exam_type, exam_name FROM profile WHERE id = 1").fetchone()
+            target_type = values.get("exam_type", current["exam_type"])
+            target_name = values.get("exam_name", current["exam_name"])
+            if target_type == "other" and (not isinstance(target_name, str) or not target_name.strip()):
+                raise CoachError("目标考试为 other 时考试名称不能为空")
             connection.execute(
                 f"UPDATE profile SET {assignments} WHERE id = 1",
                 tuple(values.values()),

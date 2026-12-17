@@ -147,9 +147,13 @@ def normalize_question(record, defaults):
         raise CoachError("origin 仅支持 genuine/simulated/adapted/unknown")
     year = record.get("year")
     if year is not None:
+        if isinstance(year, bool):
+            raise CoachError("year 必须是 1900..2200 的整数，不能是布尔值")
         year = positive_int(int(year), "year", 1900, 2200)
     difficulty = record.get("difficulty")
     if difficulty is not None:
+        if isinstance(difficulty, bool):
+            raise CoachError("difficulty 必须是 1..5 的整数，不能是布尔值")
         difficulty = positive_int(int(difficulty), "difficulty", 1, 5)
     asset_defaults = {
         **defaults,

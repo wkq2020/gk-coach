@@ -100,12 +100,17 @@ def build_action_groups(connection, tasks, profile):
             })
     groups.sort(key=lambda group: (group["task_date"], TASK_ORDER.get(group["task_type"], 9), -group["task_count"], group["title"], group["part"]))
     exam_type = profile["exam_type"]
-    available = connection.execute("SELECT COUNT(*) FROM questions WHERE archived_at IS NULL AND exam_type = ?", (exam_type,)).fetchone()[0]
+    exam_name = profile["exam_name"] if exam_type == "other" else None
+    exam_filter = " AND q.exam_name = ?" if exam_type == "other" else ""
+    exam_values = [exam_type] + ([exam_name] if exam_type == "other" else [])
+    available = connection.execute(
+        f"SELECT COUNT(*) FROM questions q WHERE q.archived_at IS NULL AND q.exam_type = ?{exam_filter}", exam_values,
+    ).fetchone()[0]
     seen = connection.execute(
-        """SELECT COUNT(DISTINCT a.question_id) FROM attempts a
+        f"""SELECT COUNT(DISTINCT a.question_id) FROM attempts a
         JOIN mocks m ON m.id = a.mock_id AND m.status = 'finished'
-        JOIN questions q ON q.id = a.question_id AND q.archived_at IS NULL AND q.exam_type = ?""",
-        (exam_type,),
+        JOIN questions q ON q.id = a.question_id AND q.archived_at IS NULL AND q.exam_type = ?{exam_filter}""",
+        exam_values,
     ).fetchone()[0]
     unseen = max(0, available - seen)
     if available or groups:
@@ -117,6 +122,6 @@ def build_action_groups(connection, tasks, profile):
             "source_mock_ids": [], "retest_of": None,
             "available_count": available, "unseen_count": unseen,
             "selection_strategy": "smart", "avoid_recent": 3, "allow_repeat": True,
-            "exam_type": exam_type,
+            "exam_type": exam_type, "exam_name": exam_name,
         })
     return tasks, groups

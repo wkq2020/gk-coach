@@ -143,3 +143,53 @@ test("failed copy reports an error without claiming success", async () => {
   assert.equal(messages.length, 1);
   assert.equal(messages[0].isError, true);
 });
+
+
+test("action groups preserve other exam names and full retest scopes", async () => {
+  const payloads = [];
+  const messages = [];
+  const button = { disabled: false, textContent: "开始练习" };
+  const groups = [{
+    title: "新题优先", task_type: "new_priority", count: 2, question_ids: [], task_ids: [],
+    exam_type: "other", exam_name: "目标考试",
+  }, {
+    title: "混合卷再测", task_type: "retest", count: 2, question_ids: ["q1", "q2"], task_ids: ["t1"],
+    taxonomy_id: "xingce.data.growth", retest_of: "original",
+  }];
+  const context = {
+    state: { actionGroups: groups },
+    $: () => button,
+    api: async (url, options) => {
+      assert.equal(url, "/api/mocks");
+      payloads.push(JSON.parse(options.body));
+      return { items: [], warnings: ["保留完整原卷"] };
+    },
+    activateMock() {}, showPage() {}, toast(message) { messages.push(message); },
+  };
+  vm.createContext(context);
+  vm.runInContext(functionSource("startActionGroup"), context);
+  await context.startActionGroup(0);
+  await context.startActionGroup(1);
+  assert.equal(payloads[0].exam_name, "目标考试");
+  assert.equal(payloads[1].question_ids.length, 2);
+  assert.equal("taxonomy_id" in payloads[1], false);
+  assert.equal(payloads[1].retest_of, "original");
+  assert.equal(messages.length, 2);
+});
+
+test("wrong question select-all caps analysis selection at fifty", () => {
+  const messages = [];
+  const context = {
+    state: {
+      wrongQuestions: Array.from({ length: 60 }, (_, index) => ({ question_id: `q${index}` })),
+      wrongSelected: new Set(),
+    },
+    renderWrongQuestions() {}, toast(message) { messages.push(message); },
+  };
+  vm.createContext(context);
+  vm.runInContext(functionSource("toggleAllWrongQuestions"), context);
+  context.toggleAllWrongQuestions();
+  assert.equal(context.state.wrongSelected.size, 50);
+  assert.equal(messages.length, 1);
+  assert.ok(messages[0].includes("50"));
+});

@@ -122,7 +122,7 @@ test("task status shows saved difficulty and supports legacy tasks", () => {
     refreshGenerationTask() {},
     viewGenerationResult() {},
     useGeneratedQuestions() {},
-  }, ["escapeHtml", "renderCommandCopy", "taskIntegrityNotice", "renderGenerationTask"]);
+  }, ["escapeHtml", "renderCommandCopy", "taskIntegrityNotice", "qualityNotice", "renderGenerationTask"]);
   const task = {
     id: "task-1", title: "原创任务", status: "pending", generation_mode: "data_analysis",
     difficulty: "hard", question_count: 5, chunks: [{}], task_dir: "D:\\tasks\\task-1",
@@ -131,4 +131,14 @@ test("task status shows saved difficulty and supports legacy tasks", () => {
   assert.ok(container.innerHTML.includes("模式：资料分析题 · 难度：困难 · 请求 5 题"));
   context.renderGenerationTask({ ...task, difficulty: undefined });
   assert.ok(container.innerHTML.includes("难度：未设置"));
+  context.renderGenerationTask({
+    ...task,
+    quality_report: {
+      status: "manual_review_required", arithmetic_checked: 2, logic_checked: 1,
+      source_review_required: 1, near_duplicate_count: 0,
+    },
+  });
+  assert.ok(container.innerHTML.includes("算式 2 项、逻辑 1 项通过声明模型校验"));
+  assert.ok(container.innerHTML.includes("人工证据复核 1 项"));
+  assert.ok(container.innerHTML.includes("机器通过不证明题干语义或实际难度"));
 });

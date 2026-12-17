@@ -538,7 +538,7 @@ class LearningMixin:
             ).fetchall()
             scored = [row for row in attempts if row["status"] == "answered" and row["is_correct"] is not None]
             tasks = [dict(row) for row in connection.execute("SELECT * FROM study_tasks WHERE task_date <= ? ORDER BY task_date, created_at", ((date.today() + timedelta(days=7)).isoformat(),))]
-            profile = connection.execute("SELECT exam_type FROM profile WHERE id = 1").fetchone()
+            profile = connection.execute("SELECT exam_type, exam_name FROM profile WHERE id = 1").fetchone()
             tasks, action_groups = build_action_groups(connection, tasks, profile)
             due = connection.execute("SELECT COUNT(*) FROM reviews WHERE due_date <= ?", (today,)).fetchone()[0]
             retests = []

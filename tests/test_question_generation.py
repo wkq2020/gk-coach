@@ -31,6 +31,10 @@ DATA_EVIDENCE = {
         "difficulty": "medium", "difficulty_basis": "根据两期数值完成基期识别和一步增长率计算",
         "quotes": ["2023年某市生产总值为100亿元。", "2024年该市生产总值为120亿元。"],
         "answer_rationale": "用2024年值120减2023年值100，再除以基期100，得到20%，故选B。",
+        "quality_check": {
+            "kind": "arithmetic", "expression": "(120-100)/100*100",
+            "option_values": {"A": "10", "B": "20", "C": "25", "D": "30"}, "answer": "B",
+        },
     }],
 }
 KNOWLEDGE_SOURCE = "《史记》的作者是司马迁。\n司马迁是西汉时期史学家。"
@@ -56,6 +60,7 @@ KNOWLEDGE_EVIDENCE = {
         "difficulty": "medium", "difficulty_basis": "区分资料明确给出的人物与作品对应关系",
         "quotes": ["《史记》的作者是司马迁。"],
         "answer_rationale": "原文直接给出《史记》作者为司马迁，故选B。",
+        "quality_check": {"kind": "source_review", "reason": "原文第一行直接给出作者，四个选项中仅司马迁与原文一致"},
     }],
 }
 
@@ -78,7 +83,11 @@ class QuestionGenerationTests(unittest.TestCase):
             self.assertEqual(task["difficulty"], "medium")
             self.assertEqual(task["backend_model_api_calls"], 0)
             self.assertTrue(task["source"]["private"])
-            self.assertIn("列式", Path(task["task_dir"], "rules.md").read_text(encoding="utf-8"))
+            rules = Path(task["task_dir"], "rules.md").read_text(encoding="utf-8")
+            self.assertIn("列式", rules)
+            self.assertIn("客观内容质量预检", rules)
+            self.assertIn("quality_check", rules)
+            self.assertIn("每 5 题", rules)
             write_result(task, DATA_RESULT, DATA_EVIDENCE)
             completed = service.complete_model_task({"task_id": task["id"]})
             self.assertEqual(completed["generation_outcome"], "ready")
@@ -229,6 +238,7 @@ class QuestionGenerationTests(unittest.TestCase):
                         self.assertIn("不得静默降低难度", rules)
                         contract = json.loads(Path(task["task_dir"], "result-contract.json").read_text(encoding="utf-8"))
                         self.assertEqual(contract["difficulty"], difficulty)
+                        self.assertEqual(contract["quality_policy_version"], 1)
                         example = json.loads(Path(task["task_dir"], "evidence.example.json").read_text(encoding="utf-8"))
                         self.assertEqual(example["questions"][0]["difficulty"], difficulty)
                         evidence = json.loads(json.dumps(original_evidence, ensure_ascii=False))
@@ -275,6 +285,70 @@ class QuestionGenerationTests(unittest.TestCase):
             write_result(task, DATA_RESULT, evidence)
             completed = service.complete_model_task({"task_id": task["id"]})
             self.assertEqual(completed["generation_outcome"], "ready")
+
+    def test_objective_quality_rejection_integrity_and_legacy_contract(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            service = Service(root / "data")
+            task = service.create_question_generation_task({
+                "content": DATA_SOURCE, "mode": "data_analysis", "question_count": 1, "confirmed": True,
+            })
+            self.assertEqual(task["quality_policy_version"], 1)
+            evidence = json.loads(json.dumps(DATA_EVIDENCE, ensure_ascii=False))
+            evidence["questions"][0].pop("quality_check")
+            write_result(task, DATA_RESULT, evidence)
+            with self.assertRaisesRegex(ValueError, "quality_check"):
+                service.complete_model_task({"task_id": task["id"]})
+            evidence = json.loads(json.dumps(DATA_EVIDENCE, ensure_ascii=False))
+            evidence["questions"][0]["quality_check"]["expression"] = "(120-100)/100*100+1"
+            write_result(task, DATA_RESULT, evidence)
+            with self.assertRaisesRegex(ValueError, "算式结果"):
+                service.complete_model_task({"task_id": task["id"]})
+            evidence = json.loads(json.dumps(DATA_EVIDENCE, ensure_ascii=False))
+            write_result(task, DATA_RESULT, evidence)
+            completed = service.complete_model_task({"task_id": task["id"]})
+            self.assertEqual(completed["quality_report"]["arithmetic_checked"], 1)
+            self.assertEqual(completed["quality_report"]["machine_checked"], 1)
+            evidence["questions"][0]["quality_check"]["expression"] = "0"
+            write_result(task, DATA_RESULT, evidence)
+            invalidated = service.get_model_task({"task_id": task["id"]})
+            self.assertEqual(invalidated["status"], "invalidated")
+            self.assertNotIn("quality_report", invalidated)
+            preview = service.preview_question_import({
+                "path": task["result_path"], "format": "markdown", "source_name": "隔离测试", "usage_note": "原创隔离测试",
+            })
+            self.assertFalse(preview["can_import"])
+
+            legacy_service = Service(root / "legacy")
+            legacy = legacy_service.create_question_generation_task({
+                "content": DATA_SOURCE, "mode": "data_analysis", "question_count": 1, "confirmed": True,
+            })
+            for filename in ("manifest.json", "result-contract.json"):
+                path = Path(legacy["task_dir"], filename)
+                payload = json.loads(path.read_text(encoding="utf-8"))
+                payload.pop("quality_policy_version")
+                path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+            evidence["questions"][0]["quality_check"]["expression"] = "(120-100)/100*100"
+            evidence["questions"][0].pop("quality_check")
+            write_result(legacy, DATA_RESULT, evidence)
+            completed = legacy_service.complete_model_task({"task_id": legacy["id"]})
+            self.assertEqual(completed["generation_outcome"], "ready")
+            self.assertNotIn("quality_report", completed)
+
+    def test_near_duplicate_generated_questions_are_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            service = Service(Path(directory) / "data")
+            task = service.create_question_generation_task({
+                "content": DATA_SOURCE, "mode": "data_analysis", "question_count": 2, "confirmed": True,
+            })
+            second = DATA_RESULT.replace("## q1", "## q2").replace("同比增长率是多少？", "同比增长率是多少（按基期计算）？").replace("material-q1", "material-q2").replace("data-q1", "data-q2")
+            evidence = json.loads(json.dumps(DATA_EVIDENCE, ensure_ascii=False))
+            second_evidence = json.loads(json.dumps(DATA_EVIDENCE["questions"][0], ensure_ascii=False))
+            second_evidence["external_id"] = "q2"
+            evidence["questions"].append(second_evidence)
+            write_result(task, DATA_RESULT + "\n" + second, evidence)
+            with self.assertRaisesRegex(ValueError, "近似重复题干"):
+                service.complete_model_task({"task_id": task["id"]})
 
     def test_creation_requires_consent_and_valid_mode(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -219,8 +219,11 @@ def markdown_record(record):
 
 
 def normalize_markdown_file(input_path, output_dir):
-    source = Path(input_path).expanduser().resolve()
-    if not source.is_file():
+    selected = Path(input_path).expanduser()
+    if selected.is_symlink():
+        raise CoachError("预处理源文件不能是符号链接")
+    source = selected.resolve()
+    if not source.is_file() or source.is_symlink():
         raise FileNotFoundError(f"Markdown 文件不存在：{source}")
     if source.suffix.lower() not in {".md", ".markdown", ".txt"}:
         raise CoachError("预处理仅支持 .md/.markdown/.txt 文件")

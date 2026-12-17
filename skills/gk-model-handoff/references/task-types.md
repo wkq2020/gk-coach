@@ -57,9 +57,10 @@
 `question_generation` 转入 `gk-question-generator`。`generation_mode=data_analysis` 要求完整材料、单位、口径和可复核计算；`generation_mode=knowledge` 只能按资料明确考点出题，不能使用资料外历史、文学、地理或科学事实。新任务按 `easy|medium|hard` 目标难度生成并在证据中记录难度及依据，资料不足时不得静默降级；没有难度锚点的旧任务保持原契约。
 
 - 每题恰好 A–D 四个选项、一个最佳答案，固定 `simulated` 和 `ai`。
-- `evidence.json` 逐题记录 `external_id`、`test_point`、`source_lines`、`quotes`、`answer_rationale`，引文必须逐字来自资料。
+- `evidence.json` 逐题记录 `external_id`、`test_point`、`source_lines`、`quotes`、`answer_rationale` 和新任务要求的 `quality_check`，引文必须逐字来自资料。
+- 第二轮从题干重新求解：算式使用 `arithmetic`，有限逻辑使用 `logic`，其他有依据的内容使用 `source_review`；机器复核算式、枚举逻辑模型并检查近似重复，source_review 仍由人工核对。
 - 资料不足时使用 `insufficient`，说明缺失信息和补充建议，不能同时给出可导入题目。
-- CLI 校验结构、题量、知识分类、AI 标识和引文，不代表事实或计算已人工核实。结果仍需 Web 预览和用户确认。
+- CLI 通过不证明模型忠实理解题干或实际难度。结果仍需 Web 预览和用户确认，导入前重新执行同一预检。
 
 ## 今日碎片化交互练习
 
@@ -70,6 +71,7 @@
 - 图形题需要真实图片，时政需要合法来源和日期；没有证据时明确降级，不伪造。
 - `result.md` 必须包含“练习类型、已完成活动、用户原始作答、反馈与证据、后续建议”，未完成部分如实记录。
 - 含 `activity_history_version` 的新任务同时写 `activities.json`，逐项登记实际活动 `activity_id`、`label`、`prompt`、`focus`、`source_ref`、`source_date`，不含原始作答；近期活动仅作避重参考，主动复习允许重复，历史查询使用 `list_daily_practice_history`。
+- 含 `quality_policy_version=1` 时，速算和数量活动必须附 `arithmetic`，逻辑活动附 `logic` 或带理由的 `source_review`；字段见任务 rules。机器通过不证明语义、真实交互或实际难度。
 
 ## 历史错题分析
 

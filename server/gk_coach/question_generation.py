@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 
 from .assets import iter_question_assets
+from .question_quality import OBJECTIVE_QUALITY_RULES, has_objective_quality_contract, validate_quality_entries
 from .questions import normalize_question, read_records
 from .taxonomy import EXAM_TYPES
 from .util import CoachError, atomic_write_text, clean_text, normalize_stem, positive_int, sha256_text
@@ -29,6 +30,15 @@ SUBJECT_NAMES = {
     "chemistry": "化学", "biology": "生物", "general_science": "基础科学原理",
 }
 MAX_GENERATION_CHARACTERS = 200000
+
+
+def generation_quality_example(mode):
+    if mode == "data_analysis":
+        return {
+            "kind": "arithmetic", "expression": "(120-100)/100*100",
+            "option_values": {"A": "10", "B": "20", "C": "25", "D": "30"}, "answer": "B",
+        }
+    return {"kind": "source_review", "reason": "根据逐字原文和四个选项重新核对唯一答案；本题不包含可可靠形式化的算式或有限逻辑模型"}
 
 
 def generation_rules(mode, subject, question_count, exam_type, exam_name, difficulty="medium"):
@@ -75,6 +85,10 @@ def generation_rules(mode, subject, question_count, exam_type, exam_name, diffic
         "难度必须体现在资料关系、推理或计算层级，不得只修改题面措辞。所有题目均按同一目标难度设计。",
         "如果资料不足以支持所选题量和目标难度，使用 insufficient，并在 suggestions 中明确建议补充资料、减少题量或降低难度；不得静默降低难度后仍宣称达标。",
         "",
+        OBJECTIVE_QUALITY_RULES,
+        "",
+        "题目较多时每 5 题分成一个复核小组：先完成候选，再从题干重新求解并填写质量证据，然后继续下一组。不得因为已有答案而跳过选项逐项核对。近似重复检查会识别共享多个实质题干片段的题目；仅追加一个条件或改动问法也可能被判定为重复。",
+        "",
         "## completed.md 格式",
         "",
         "每题使用非 UUID 的稳定外部编号，例如 q1。字段示例：",
@@ -107,11 +121,13 @@ def generation_rules(mode, subject, question_count, exam_type, exam_name, diffic
                 "difficulty": difficulty, "difficulty_basis": "本题达到目标难度所依据的推理或计算层级",
                 "source_lines": [1, 2], "quotes": ["资料中的逐字引文"],
                 "answer_rationale": "为什么该答案唯一正确；计算题写出复核过程",
+                "quality_check": generation_quality_example(mode),
             }],
         }, ensure_ascii=False, indent=2),
         "",
         "quotes 必须包含支撑该题答案所需的逐字原文，可有多段。source_lines 使用 chunks/ 中的实际行号；每段引文必须位于所标行内，至少一段包含不少于 4 个有效字符的实质原文。",
         "每题 difficulty 必须与任务设置一致，difficulty_basis 必须具体说明推理或计算层级。这些字段用于人工复核，不代表程序能够客观测量难度。",
+        "新任务每题必须有 quality_check。计算题使用 arithmetic，可可靠形式化的有限逻辑题使用 logic，直接原文依据或其他不宜形式化内容使用 source_review；不能用 source_review 逃避可明确复算的算式或逻辑错误。",
         "",
         "资料不足时，completed.md 写明原因，evidence.json 使用：",
         json.dumps({
@@ -140,6 +156,7 @@ def validate_generation_result(task_dir, manifest, contract):
             raise CoachError("任务目标难度无效")
         if contract.get("difficulty") != difficulty:
             raise CoachError("出题结果契约与创建时的目标难度不一致")
+    has_quality_policy = has_objective_quality_contract(manifest, contract)
     evidence_path = task_dir / "evidence.json"
     if not evidence_path.is_file() or evidence_path.is_symlink():
         raise CoachError("出题任务缺少 evidence.json，无法核对原文依据")
@@ -147,8 +164,8 @@ def validate_generation_result(task_dir, manifest, contract):
         raise CoachError("evidence.json 不得超过 1 MB")
     try:
         evidence = json.loads(evidence_path.read_text(encoding="utf-8-sig"))
-    except (json.JSONDecodeError, UnicodeDecodeError) as error:
-        raise CoachError("evidence.json 不是有效 UTF-8 JSON") from error
+    except (json.JSONDecodeError, UnicodeDecodeError, RecursionError) as error:
+        raise CoachError("evidence.json 不是有效 UTF-8 JSON 或嵌套过深") from error
     if not isinstance(evidence, dict) or evidence.get("status") not in {"ready", "insufficient"}:
         raise CoachError("evidence.json 的 status 必须为 ready 或 insufficient")
     source_text = "".join((task_dir / item["path"]).read_text(encoding="utf-8") for item in manifest["chunks"])
@@ -178,6 +195,7 @@ def validate_generation_result(task_dir, manifest, contract):
         raise CoachError("evidence.json 的 questions 数量与任务要求不一致")
     defaults = generation_defaults(manifest, task_dir)
     normalized = []
+    quality_entries = []
     stems = set()
     for index, (record, item) in enumerate(zip(records, entries), 1):
         try:
@@ -249,12 +267,26 @@ def validate_generation_result(task_dir, manifest, contract):
                 raise CoachError("存在重复题干")
             stems.add(fingerprint)
             normalized.append(question)
+            quality_entries.append({
+                "id": external_id, "stem": question["stem"], "answer": question["answers"][0]["answer"][0],
+                "require_options": True, "quality_check": item.get("quality_check"),
+                "generation_mode": manifest["generation_mode"], "material_id": question["material_id"],
+                "test_point": item["test_point"],
+            })
         except (CoachError, ValueError, TypeError) as error:
             raise CoachError(f"第 {index} 题未通过出题契约：{error}") from error
-    return {
+    result = {
         "generation_outcome": "ready", "generated_question_count": len(normalized),
         "generation_message": "结构、题量、AI 标识和原文引文已通过校验；事实与计算仍需用户复核",
     }
+    if has_quality_policy:
+        report = validate_quality_entries(quality_entries)
+        result["quality_report"] = report
+        result["generation_message"] = (
+            f"结构与证据校验通过；算式复核 {report['arithmetic_checked']} 题、逻辑复核 {report['logic_checked']} 题，"
+            f"另有 {report['source_review_required']} 题保留人工证据复核。题干语义和实际难度仍需用户复核"
+        )
+    return result
 
 
 class QuestionGenerationMixin:
@@ -297,12 +329,15 @@ class QuestionGenerationMixin:
             manifest_extra={
                 "generation_mode": mode, "subject": subject, "question_count": question_count,
                 "difficulty": difficulty, "exam_type": exam_type, "exam_name": exam_name, "source_ref": source_ref,
+                "quality_policy_version": 1,
             },
             contract_extra={
                 "task_output": "completed.md + evidence.json", "generation_mode": mode,
                 "question_count": question_count, "difficulty": difficulty, "evidence_file": "evidence.json",
                 "origin_policy": "仅 simulated；答案仅 ai；不得生成真题或官方答案",
                 "evidence_policy": "逐题提供逐字原文引文、行号、考点、目标难度、难度依据和作答理由；资料不足使用 insufficient",
+                "quality_policy_version": 1,
+                "quality_policy": "逐题提供 arithmetic、logic 或 source_review 质量证据；机器校验算式与有限逻辑模型并检查近似重复；语义与难度仍需人工复核",
             },
         )
         atomic_write_text(Path(task["task_dir"]) / "evidence.example.json", json.dumps({
@@ -310,6 +345,7 @@ class QuestionGenerationMixin:
                 "external_id": "q1", "test_point": "示例考点", "source_lines": [1],
                 "difficulty": difficulty, "difficulty_basis": "替换为达到目标难度所依据的推理或计算层级",
                 "quotes": ["替换为资料逐字引文"], "answer_rationale": "替换为答案唯一正确的理由",
+                "quality_check": generation_quality_example(mode),
             }],
         }, ensure_ascii=False, indent=2) + "\n")
         return task

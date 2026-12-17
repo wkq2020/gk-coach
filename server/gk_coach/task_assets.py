@@ -74,18 +74,30 @@ def prepare_markdown_assets(source_path, text, task_dir, import_root=None, sourc
     return processed, inventory
 
 
+def structured_field(record, key, allow_dict=False):
+    value = record.get(key, [])
+    if allow_dict and isinstance(value, dict):
+        return list(value.values())
+    if not isinstance(value, list):
+        raise ValueError(f"结构化字段 {key} 必须是数组" + ("或对象" if allow_dict else ""))
+    return value
+
+
 def structured_assets(record):
-    for asset in record.get("assets", []):
+    for asset in structured_field(record, "assets"):
         yield asset, asset.get("role", "stem") if isinstance(asset, dict) else "stem"
-    for option in record.get("options", []):
+    for option in structured_field(record, "options", allow_dict=True):
         if isinstance(option, dict):
-            for asset in option.get("assets", []):
+            for asset in structured_field(option, "assets"):
                 yield asset, "option"
-    for asset in record.get("explanation_assets", []):
+    for asset in structured_field(record, "explanation_assets"):
         yield asset, "explanation"
-    for answer in record.get("answers", []):
+    for answer in structured_field(record, "answers"):
         if isinstance(answer, dict):
-            for asset in answer.get("assets", answer.get("explanation_assets", [])):
+            assets = answer.get("assets", answer.get("explanation_assets", []))
+            if not isinstance(assets, list):
+                raise ValueError("答案图片字段必须是数组")
+            for asset in assets:
                 yield asset, "explanation"
 
 
@@ -104,14 +116,21 @@ def prepare_structured_assets(source_path, text, task_dir, format_name, import_r
     for record_index, record in enumerate(records, 1):
         if not isinstance(record, dict):
             continue
-        for raw_asset, inherited_role in structured_assets(record):
+        try:
+            pending_assets = list(structured_assets(record))
+        except (TypeError, ValueError):
+            return None
+        for raw_asset, inherited_role in pending_assets:
             if isinstance(raw_asset, str):
                 raw_asset = {"path": raw_asset}
             if not isinstance(raw_asset, dict) or not raw_asset.get("path"):
                 continue
-            normalized = normalize_assets([raw_asset], defaults, role=inherited_role)[0]
-            data = Path(normalized["path"]).read_bytes()
-            mime, extension = detect_image(data)
+            try:
+                normalized = normalize_assets([raw_asset], defaults, role=inherited_role)[0]
+                data = Path(normalized["path"]).read_bytes()
+                mime, extension = detect_image(data)
+            except (CoachError, ValueError, TypeError, OSError):
+                return None
             digest = normalized["sha256"]
             if len(inventory) >= MAX_TASK_IMAGES:
                 raise CoachError(f"单个转换任务最多包含 {MAX_TASK_IMAGES} 处图片引用")
@@ -121,10 +140,13 @@ def prepare_structured_assets(source_path, text, task_dir, format_name, import_r
                     raise CoachError("单个转换任务的不同图片总大小不得超过 50 MB")
             ref = f"assets/{digest}{extension}"
             target = task_dir / ref
-            target.parent.mkdir(parents=True, exist_ok=True)
-            if target.exists() and target.read_bytes() != data:
-                raise CoachError(f"任务图片哈希冲突：{ref}")
-            target.write_bytes(data)
+            try:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                if target.exists() and target.read_bytes() != data:
+                    raise CoachError(f"任务图片哈希冲突：{ref}")
+                target.write_bytes(data)
+            except (CoachError, OSError):
+                return None
             original = str(raw_asset["path"])
             original_position = text.find(original)
             item = {

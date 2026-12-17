@@ -63,7 +63,6 @@ def export_question(connection, question_id):
         return None
     item = question_dict(connection, row)
     item["taxonomy_ids"] = [tag["taxonomy_id"] for tag in item.pop("taxonomy")]
-    item["primary_taxonomy_id"] = next((tag["taxonomy_id"] for tag in item.get("taxonomy", []) if tag["is_primary"]), None)
     primary = connection.execute("SELECT taxonomy_id FROM question_tags WHERE question_id = ? AND is_primary = 1", (question_id,)).fetchone()
     item["primary_taxonomy_id"] = primary[0] if primary else None
     for key in ("created_at", "updated_at", "archived_at", "answer_status", "has_answer_conflicts", "has_invalid_answers", "share_allowed"):
@@ -562,24 +561,27 @@ class PackImportMixin:
             for question in loaded["questions"]:
                 row = connection.execute("SELECT * FROM questions WHERE id = ?", (question["id"],)).fetchone()
                 same_content = connection.execute("SELECT * FROM questions WHERE content_hash = ?", (question["content_hash"],)).fetchone()
-                if not row and same_content:
-                    status = "conflict"
-                    current_hash = None
-                    reason = "相同题干内容对应不同稳定 ID，需人工选择"
-                elif not row:
-                    status = "new"
-                    current_hash = None
-                    reason = None
-                else:
+                current_hash = None
+                if row:
                     current = export_question(connection, row["id"])
                     normalized_current = normalize_question(current, {**loaded["defaults"], "allow_external_assets": True})
                     current_hash = semantic_question_hash(normalized_current)
-                    if current_hash == question["semantic_hash"]:
-                        status = "same"
-                        reason = None
-                    else:
-                        status = "conflict"
-                        reason = "本地题目与包内版本的题干、答案、出处或知识点存在差异；默认保留本地，只有 import 策略会覆盖"
+                target_content_conflict_id = same_content["id"] if row and same_content and same_content["id"] != row["id"] else None
+                if target_content_conflict_id:
+                    status = "conflict"
+                    reason = "包内题干内容与本地另一道不同 ID 的题目相同，不能直接覆盖；请保留本地或保留双方"
+                elif not row and same_content:
+                    status = "conflict"
+                    reason = "相同题干内容对应不同稳定 ID，需人工选择"
+                elif not row:
+                    status = "new"
+                    reason = None
+                elif current_hash == question["semantic_hash"]:
+                    status = "same"
+                    reason = None
+                else:
+                    status = "conflict"
+                    reason = "本地题目与包内版本的题干、答案、出处或知识点存在差异；默认保留本地，只有 import 策略会覆盖"
                 counts[status] += 1
                 records.append({
                     "type": "question", "id": question["id"], "status": status,
@@ -588,6 +590,7 @@ class PackImportMixin:
                     "incoming_share_allowed": bool(question["share_allowed"]),
                     "share_permission_preserved": bool(row and not row["share_allowed"] and question["share_allowed"]),
                     "keep_both_action": "merge" if same_content else "copy",
+                    "target_content_conflict_id": target_content_conflict_id,
                 })
         can_import = not issues and not loaded["unrecognized"]
         token_payload = {"pack": loaded["pack_checksum"], "records": records, "issues": issues, "unrecognized": loaded["unrecognized"]}
@@ -616,6 +619,11 @@ class PackImportMixin:
             raise CoachError("知识包预检存在阻断问题：" + json_text(preview["issues"] + preview["unrecognized_files"]))
         if not tokens_match(arguments.get("preview_token"), preview["preview_token"] or ""):
             raise CoachError("导入预览令牌无效或本地内容已变化，请重新预览")
+        if strategy == "import":
+            conflicts = [item for item in preview["records"] if item.get("target_content_conflict_id")]
+            if conflicts:
+                details = "；".join(f"{item['id']} 与本地题目 {item['target_content_conflict_id']} 内容哈希冲突" for item in conflicts[:10])
+                raise CoachError("不能直接覆盖目标题目，请改用 keep_local 或 keep_both：" + details)
         statuses = {(item["type"], item["id"]): item["status"] for item in preview["records"]}
         now = utc_now()
         imported = {"knowledge_cards": 0, "questions": 0, "taxonomy": 0, "same": 0, "kept_local": 0, "copies": 0, "merged": 0}
